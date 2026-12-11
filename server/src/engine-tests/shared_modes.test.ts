@@ -21,7 +21,7 @@ describe('shared mode metadata', () => {
         { key: 'b', label: 'B', type: 'boolean', default: false }
       ]
     };
-    (MODES as ModeMeta[]).push(meta);
+    (MODES as ModeMeta[]).unshift(meta);
     try {
       expect(defaultModeSettings('skribbl')).toEqual({ n: 3, s: 'a', b: false });
       expect(normalizeModeSettings('skribbl', { n: 99, s: 'zzz', b: true, extra: 1 })).toEqual({ n: 5, s: 'a', b: true });
@@ -29,7 +29,7 @@ describe('shared mode metadata', () => {
       expect(normalizeModeSettings('skribbl', 'garbage')).toEqual({ n: 3, s: 'a', b: false });
       expect(normalizeModeSettings('skribbl', { n: NaN }).n).toBe(3);
     } finally {
-      (MODES as ModeMeta[]).pop();
+      (MODES as ModeMeta[]).shift();
     }
   });
 });

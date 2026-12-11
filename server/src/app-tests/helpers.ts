@@ -97,8 +97,8 @@ export class TestSocket {
     expect(this.queue).toEqual([]);
   }
 
-  async readUntilType(type: string): Promise<Json> {
-    for (let i = 0; i < 10; i += 1) {
+  async readUntilType(type: string, limit = 10): Promise<Json> {
+    for (let i = 0; i < limit; i += 1) {
       const value = await this.readJson();
       if (value.type === type) return value;
     }

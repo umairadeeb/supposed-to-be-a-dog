@@ -83,6 +83,8 @@ interface GameContextValue {
   setRoomCodeDraft: (code: string) => void;
   setErrorMessage: (message: string) => void;
   clearError: () => void;
+  /** Live mode data (drawing strokes). Returns an unsubscribe function. */
+  subscribeStream: (listener: (data: unknown) => void) => () => void;
   joinRoom: (roomCode: string, name: string) => void;
   createRoom: (name: string, hostScreen: boolean) => void;
   attachCode: string;
@@ -238,6 +240,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
   const lastActionCueKeyRef = useRef('');
   const lastTickSecondRef = useRef(-1);
   const pendingJoinRef = useRef<PendingJoin | null>(initialPendingJoin);
+  const streamListenersRef = useRef(new Set<(data: unknown) => void>());
   const pendingCreateRef = useRef<{ name: string; hostScreen: boolean } | null>(null);
   const snapshotRef = useRef<RoomSnapshot | null>(null);
   const reconnectSuppressedRef = useRef(false);
@@ -516,6 +519,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           break;
         case 'promptAssigned':
           setPrompt(message.prompt);
+          break;
+        case 'modeStream':
+          streamListenersRef.current.forEach((listener) => listener(message.data));
           break;
         case 'playerListChanged':
           setSnapshot((current) => {
@@ -894,6 +900,13 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
     [commitPendingRename, connect, haptic]
   );
 
+  const subscribeStream = useCallback((listener: (data: unknown) => void) => {
+    streamListenersRef.current.add(listener);
+    return () => {
+      streamListenersRef.current.delete(listener);
+    };
+  }, []);
+
   const createRoom = useCallback(
     (name: string, hostScreen: boolean) => {
       const safeName = name.trim();
@@ -999,6 +1012,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       setRoomCodeDraft,
       setErrorMessage,
       clearError: () => setErrorMessage(''),
+      subscribeStream,
       joinRoom,
       createRoom,
       attachCode: boot.attachCode,
@@ -1029,6 +1043,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       audioMode,
       selectSoundMode,
       reactionBursts,
+      subscribeStream,
       joinRoom,
       createRoom,
       setName,

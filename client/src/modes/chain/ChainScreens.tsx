@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Send } from 'lucide';
 import { useGame } from '../../app/GameProvider';
-import { isSelfHost } from '../../host';
 import type { DrawingPad } from '../../drawing';
 import type { DrawingDoc } from '../../protocol';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +8,7 @@ import { Deadline } from '../../components/ui/Deadline';
 import { DrawingCanvas, DrawingPadHost } from '../../components/ui/DrawingPadHost';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { Shell } from '../../components/ui/Shell';
+import { ModeFinal } from '../ModeFinal';
 
 type ChainItem =
   | { kind: 'text'; authorName: string; text: string }
@@ -101,14 +101,7 @@ function Reveal({ view, controls }: { view: Extract<ChainView, { stage: 'reveal'
 }
 
 function Finished(): React.JSX.Element {
-  const { snapshot, clientId, send } = useGame();
-  const host = snapshot ? isSelfHost(snapshot.players, clientId ?? '') : false;
-  return (
-    <GlassPanel>
-      <h2>That was the chain.</h2>
-      {host ? <Button onClick={() => send({ type: 'startGame' })}>Play again</Button> : <p className="muted">The host can start another game.</p>}
-    </GlassPanel>
-  );
+  return <ModeFinal title="That was the chain." />;
 }
 
 function TextStep({ view }: { view: Extract<ChainView, { stage: 'step' }> }): React.JSX.Element {

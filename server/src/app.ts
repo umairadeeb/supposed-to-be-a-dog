@@ -144,6 +144,15 @@ export class AppState {
     if (!room) {
       return [];
     }
+    if (event === 'stream') {
+      const data = room.takeModeStream();
+      if (data === null) return [];
+      const streamed: OutboundMessage[] = [];
+      for (const conn of this.connections.values()) {
+        if (conn.roomCode === roomCode) streamed.push([conn.outbound, { type: 'modeStream', data }]);
+      }
+      return streamed;
+    }
     const base = room.snapshot(this.now());
     const messages: OutboundMessage[] = [];
     for (const [clientId, conn] of this.connections) {

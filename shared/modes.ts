@@ -30,6 +30,18 @@ export const MODES: readonly ModeMeta[] = [
     settings: []
   },
   {
+    id: 'skribbl',
+    name: 'Live Draw',
+    description: 'One player draws live, everyone else races to guess the word.',
+    minPlayers: 3,
+    maxPlayers: 20,
+    settings: [
+      { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 5, step: 1, default: 2 },
+      { key: 'drawSeconds', label: 'Drawing time', type: 'number', min: 30, max: 180, step: 10, default: 80, unit: 's' },
+      { key: 'hints', label: 'Letter hints', type: 'boolean', default: true }
+    ]
+  },
+  {
     id: 'chain',
     name: 'Draw Chain',
     description: 'Write, draw and guess in a chain. Watch how it drifts.',

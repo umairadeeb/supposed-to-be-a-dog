@@ -113,7 +113,7 @@ export interface PendingScoreEvent {
   relatedPlayerId: string | null;
 }
 
-export type EngineEvent = 'snapshot' | 'phaseChanged' | 'playerListChanged' | 'finalScores';
+export type EngineEvent = 'snapshot' | 'phaseChanged' | 'playerListChanged' | 'finalScores' | 'stream';
 
 export class EngineError extends Error {
   constructor(
@@ -468,6 +468,11 @@ export class Room {
     return out;
   }
 
+  /** Takes the pending live-stream payload a mode queued during its last action, if any. */
+  takeModeStream(): unknown {
+    return this.game?.takeStream?.() ?? null;
+  }
+
   /** What `viewerId` may see of the running mode (null outside a mode game). */
   modeView(viewerId: string | null, role: 'display' | 'player'): unknown {
     return this.game ? this.game.view(viewerId, role) : null;
@@ -479,7 +484,8 @@ export class Room {
       throw new EngineError('invalid_phase', 'No game is running.');
     }
     this.touch(nowMs);
-    this.ensureActivePlayer(playerId, 'Only connected players can play.');
+    // Anyone watching (spectators, the TV) may ask for the live-drawing catch-up.
+    if (action !== 'sync') this.ensureActivePlayer(playerId, 'Only connected players can play.');
     const event = this.game.action(playerId, action, payload, nowMs);
     this.syncFromGame(nowMs);
     return event;

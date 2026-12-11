@@ -3,7 +3,8 @@ import { MODES, type ModeMeta } from '../../../shared/modes';
 import { MAX_PLAYERS } from '../../../shared/constants';
 import type { Role, ScoreEntry } from '../../../shared/protocol';
 import { EngineError, Room, type EngineEvent } from '../engine';
-import { registerMode, unregisterMode } from '../modes/registry';
+import { skribblMode } from '../modes/skribbl';
+import { registerMode } from '../modes/registry';
 import type { ModeGame, ModeHost } from '../modes/types';
 import { customSettings, expectEngineError, roomWithPlayers } from './helpers';
 
@@ -71,14 +72,17 @@ class EchoGame implements ModeGame {
   }
 }
 
+const realIndex = MODES.findIndex((m) => m.id === 'skribbl');
+const realMeta = MODES[realIndex];
 beforeEach(() => {
-  (MODES as ModeMeta[]).push(stubMeta);
+  // Swap the real skribbl mode for the stub for the length of each test.
+  (MODES as ModeMeta[])[realIndex] = stubMeta;
   registerMode({ id: 'skribbl', create: (host, settings) => new EchoGame(host, settings) });
   EchoGame.throwOnTick = false;
 });
 afterEach(() => {
-  unregisterMode('skribbl');
-  (MODES as ModeMeta[]).pop();
+  (MODES as ModeMeta[])[realIndex] = realMeta;
+  registerMode(skribblMode);
 });
 
 describe('mode framework', () => {

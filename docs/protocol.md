@@ -136,3 +136,15 @@ Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; ro
 | `revealBack`, `revealSkip` | none | host, during the reveal |
 
 Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` while playing (only the viewer's previous item) and `{ stage: 'reveal', items, ... }` afterwards.
+
+### Live Draw mode actions (`modeAction`) and `modeStream`
+
+| Action | Payload | Who |
+|---|---|---|
+| `chooseWord` | `{ index }` | artist, choose stage |
+| `stroke` | `{ id, color, size, points: [[x, y], ...] }` | artist; same `id` as the last batch appends to that stroke |
+| `clear` | none | artist |
+| `guess` | `{ text }` | any other player, draw stage |
+| `sync` | none | anyone watching; asks for the stroke log |
+
+Server `modeStream` messages carry `{ kind: 'batch', seq, id, color, size, points }`, `{ kind: 'clear', seq }` or `{ kind: 'sync', seq, strokes }`. A client that sees a gap in `seq` sends `sync`.

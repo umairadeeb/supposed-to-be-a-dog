@@ -33,6 +33,8 @@ export interface ModeGame {
   rosterChanged(nowMs: number): EngineEvent | null;
   /** What this viewer may see. Never include another player's secrets. */
   view(viewerId: string | null, role: Role): unknown;
+  /** Live data queued by the last `action` (returned with event 'stream'), sent to everyone in the room. */
+  takeStream?(): unknown;
   /** Final ranking when finished. */
   scores(): ScoreEntry[];
 }

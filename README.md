@@ -91,4 +91,5 @@ Fork of [AstralDrift/draw-party-game](https://github.com/AstralDrift/draw-party-
 ## Game modes
 
 - **Fake It** (default): draw a prompt, write fake answers, vote for the truth.
+- **Live Draw**: one player draws live, everyone else types guesses against the clock. Faster guesses score more.
 - **Draw Chain**: write a word, pass it on to be drawn, pass the drawing on to be described, and so on. At the end the host steps through each chain. Choose the *Whispers* style for long sentences.

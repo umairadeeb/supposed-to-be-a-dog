@@ -198,6 +198,8 @@ export type ServerMessage =
   | { type: 'finalScores'; scores: ScoreEntry[] }
   | { type: 'reactionBurst'; playerId: string; name: string; emoji: ReactionEmoji; atMs: number }
   | { type: 'pong'; nowMs: number }
+  /** Live data from the running mode (for example drawing strokes), not part of any snapshot. */
+  | { type: 'modeStream'; data: unknown }
   | { type: 'error'; code: string; message: string };
 
 export function isServerMessage(value: unknown): value is ServerMessage {
@@ -239,6 +241,8 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return isReactionBurst(value);
     case 'pong':
       return isFiniteNumber((value as { nowMs?: unknown }).nowMs);
+    case 'modeStream':
+      return 'data' in (value as object);
     case 'error':
       return (
         typeof (value as { code?: unknown }).code === 'string' &&

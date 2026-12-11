@@ -3,6 +3,7 @@ import type { ModeId } from '../../../shared/modes';
 import { GlassPanel } from '../components/ui/GlassPanel';
 import { Shell } from '../components/ui/Shell';
 import { useGame } from '../app/GameProvider';
+import { SkribblDisplay, SkribblPlayer } from './skribbl/SkribblScreens';
 import { ChainDisplay, ChainPlayer } from './chain/ChainScreens';
 
 export interface ModeScreens {
@@ -12,6 +13,7 @@ export interface ModeScreens {
 
 // Each mode adds its screens here when it lands.
 export const MODE_SCREENS: Partial<Record<ModeId, ModeScreens>> = {
+  skribbl: { Player: SkribblPlayer, Display: SkribblDisplay },
   chain: { Player: ChainPlayer, Display: ChainDisplay }
 };
 
