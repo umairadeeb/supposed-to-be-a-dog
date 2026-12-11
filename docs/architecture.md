@@ -140,3 +140,7 @@ To add a mode: see `.ai/workflows.yaml` (`add_game_mode`).
 A phone can create a room (`createRoom` with `hostScreen`). It becomes host and no host token exists. A screen can attach later at `/tv/CODE` by room code alone as a view-only display: it holds no seat and cannot control the game. Display-created rooms keep the host-token flow. Join attempts are throttled per source address, room creation is limited per minute, and at most 200 rooms exist at once. Room codes stay four letters; throttling replaces longer codes.
 
 `server/src/modes/reveal.ts` provides `RevealCursor`, which modes use to step through reveal items with host back/skip and an optional auto-advance timer.
+
+## Draw Chain mode
+
+`server/src/modes/chain.ts` runs the chain game. At step `s` the player in seat `p` works on chain `(p - s) mod n`, so nobody repeats a chain or gets their own after step 0. Step 0 is text, odd steps are drawings, even steps describe the previous drawing. Steps are capped at the player count. A player who misses a step leaves a placeholder (`blank` or `autoText`). The reveal walks every chain with a `RevealCursor`; the host steps with the normal continue button (`startGame`) or `revealBack` / `revealSkip` mode actions, and an optional timer advances it. Presets: `drawAndGuess` (40 characters, suggested start word) and `whispers` (120 characters). Chain has no scoring.

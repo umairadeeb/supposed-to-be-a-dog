@@ -1,0 +1,281 @@
+import type { DrawingDoc, Role, ScoreEntry } from '../../../shared/protocol';
+import type { ModeSettings } from '../../../shared/modes';
+import { sanitizeText } from '../../../shared/text';
+import { EngineError, validateDrawing, type EngineEvent } from '../engine';
+import { SAFE_PROMPTS } from '../prompts';
+import type { ModeDefinition, ModeGame, ModeHost } from './types';
+import { RevealCursor } from './reveal';
+
+type Item =
+  | { kind: 'text'; authorId: string; text: string }
+  | { kind: 'drawing'; authorId: string; drawing: DrawingDoc }
+  | { kind: 'blank'; authorId: string }
+  | { kind: 'autoText'; authorId: string };
+
+const PRESETS = {
+  drawAndGuess: { textLimit: 40, suggest: true },
+  whispers: { textLimit: 120, suggest: false }
+} as const;
+type PresetId = keyof typeof PRESETS;
+
+/** Chain index worked on by seat `seat` at `step`: a shift, so nobody repeats a chain. */
+export function chainFor(seat: number, step: number, n: number): number {
+  return (((seat - step) % n) + n) % n;
+}
+
+export class ChainGame implements ModeGame {
+  turnToken = 1;
+  deadlineMs: number | null = null;
+  finished = false;
+  round = 1;
+  totalRounds: number;
+
+  private ids: string[] = [];
+  private chains: Item[][] = [];
+  private step = 0;
+  private stage: 'step' | 'reveal' = 'step';
+  private submitted = new Set<string>();
+  private suggestions = new Map<string, string>();
+  private cursor = new RevealCursor(0);
+  private readonly preset: PresetId;
+  private readonly steps: number;
+  private readonly drawMs: number;
+  private readonly writeMs: number;
+  private readonly revealMs: number | null;
+
+  constructor(private host: ModeHost, settings: ModeSettings) {
+    this.preset = settings.preset === 'whispers' ? 'whispers' : 'drawAndGuess';
+    this.steps = Number(settings.steps);
+    this.drawMs = Number(settings.drawSeconds) * 1000;
+    this.writeMs = Number(settings.writeSeconds) * 1000;
+    const reveal = Number(settings.revealSeconds);
+    this.revealMs = reveal > 0 ? reveal * 1000 : null;
+    this.totalRounds = this.steps;
+  }
+
+  participants(): string[] {
+    return this.ids;
+  }
+
+  start(nowMs: number): void {
+    this.ids = this.host.activePlayers().map((p) => p.id);
+    const n = this.ids.length;
+    this.chains = this.ids.map(() => []);
+    this.totalRounds = Math.min(this.steps, n);
+    if (PRESETS[this.preset].suggest) {
+      for (const id of this.ids) {
+        this.suggestions.set(id, SAFE_PROMPTS[Math.floor(this.host.rng.random() * SAFE_PROMPTS.length)]);
+      }
+    }
+    this.beginStep(0, nowMs);
+  }
+
+  action(playerId: string, action: string, payload: unknown, nowMs: number): EngineEvent {
+    if (action === 'revealBack' || action === 'revealSkip') {
+      this.requireReveal();
+      this.requireHost(playerId);
+      if (action === 'revealBack') this.cursor.back(nowMs);
+      else this.cursor.skip();
+      this.afterReveal(nowMs);
+      return 'snapshot';
+    }
+    if (this.stage !== 'step') {
+      throw new EngineError('invalid_phase', 'The chain is being revealed.');
+    }
+    const seat = this.ids.indexOf(playerId);
+    if (seat < 0) {
+      throw new EngineError('not_round_player', 'You joined after this game started. Watch this one.');
+    }
+    if (this.submitted.has(playerId)) {
+      throw new EngineError('duplicate_submission', 'Already submitted for this step.');
+    }
+    const wantsDrawing = this.isDrawStep(this.step);
+    const body = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+    let item: Item;
+    if (action === 'submitDrawing' && wantsDrawing) {
+      const drawing = body.drawing as DrawingDoc | undefined;
+      if (!drawing || !Array.isArray(drawing.strokes)) {
+        throw new EngineError('invalid_message', 'Drawing was not understood.');
+      }
+      validateDrawing(drawing);
+      item = { kind: 'drawing', authorId: playerId, drawing };
+    } else if (action === 'submitText' && !wantsDrawing) {
+      const text = sanitizeText(typeof body.text === 'string' ? body.text : '', this.textLimit());
+      if (text === '') {
+        throw new EngineError('empty_guess', 'Write something before submitting.');
+      }
+      item = { kind: 'text', authorId: playerId, text };
+    } else {
+      throw new EngineError('invalid_phase', wantsDrawing ? 'This step is a drawing.' : 'This step is writing.');
+    }
+    this.chains[chainFor(seat, this.step, this.ids.length)].push(item);
+    this.submitted.add(playerId);
+    this.turnToken += 1;
+    this.advanceIfDone(nowMs);
+    return 'snapshot';
+  }
+
+  advance(nowMs: number): EngineEvent {
+    if (this.stage !== 'reveal') {
+      throw new EngineError('invalid_phase', 'Wait for everyone to finish this step.');
+    }
+    this.cursor.next(nowMs);
+    this.afterReveal(nowMs);
+    return 'phaseChanged';
+  }
+
+  tick(nowMs: number): EngineEvent | null {
+    if (this.stage === 'reveal') {
+      if (this.cursor.tick(nowMs)) {
+        this.afterReveal(nowMs);
+        return 'snapshot';
+      }
+      return null;
+    }
+    if (this.deadlineMs !== null && nowMs >= this.deadlineMs) {
+      this.finishStep(nowMs);
+      return 'phaseChanged';
+    }
+    return null;
+  }
+
+  rosterChanged(nowMs: number): EngineEvent | null {
+    if (this.stage !== 'step') return null;
+    const before = this.step;
+    this.advanceIfDone(nowMs);
+    return this.step !== before || this.stage !== 'step' ? 'phaseChanged' : 'playerListChanged';
+  }
+
+  view(viewerId: string | null, role: Role): unknown {
+    const n = this.ids.length;
+    if (this.stage === 'reveal') {
+      const { chain, upto } = this.revealPosition();
+      const items = this.chains[chain].slice(0, upto + 1).map((item) => this.publicItem(item));
+      return {
+        stage: 'reveal',
+        chainIndex: chain,
+        chains: n,
+        ownerName: this.name(this.ids[chain]),
+        items,
+        index: this.cursor.index,
+        count: this.cursor.count,
+        canControl: viewerId !== null && role === 'player' && this.host.isHost(viewerId)
+      };
+    }
+    const kind = this.isDrawStep(this.step) ? 'drawing' : 'text';
+    const common = { stage: 'step', step: this.step, steps: this.totalRounds, kind, preset: this.preset };
+    const seat = viewerId === null ? -1 : this.ids.indexOf(viewerId);
+    if (seat < 0 || role === 'display') {
+      return { ...common, submitted: this.submitted.size, total: n, playing: seat >= 0 };
+    }
+    const previous =
+      this.step === 0 ? null : this.publicItem(this.chains[chainFor(seat, this.step, n)][this.step - 1]);
+    return {
+      ...common,
+      submitted: this.submitted.size,
+      total: n,
+      mine: this.submitted.has(viewerId as string),
+      previous,
+      textLimit: this.textLimit(),
+      suggestion: this.step === 0 ? this.suggestions.get(viewerId as string) ?? null : null
+    };
+  }
+
+  scores(): ScoreEntry[] {
+    return [];
+  }
+
+  private isDrawStep(step: number): boolean {
+    return step % 2 === 1;
+  }
+
+  private textLimit(): number {
+    return PRESETS[this.preset].textLimit;
+  }
+
+  private name(id: string): string {
+    return this.host.player(id)?.name ?? 'Player';
+  }
+
+  private publicItem(item: Item | undefined): unknown {
+    if (!item) return { kind: 'blank', authorName: '' };
+    const authorName = this.name(item.authorId);
+    switch (item.kind) {
+      case 'text':
+        return { kind: 'text', authorName, text: item.text };
+      case 'drawing':
+        return { kind: 'drawing', authorName, drawing: item.drawing };
+      default:
+        return { kind: item.kind, authorName };
+    }
+  }
+
+  private beginStep(step: number, nowMs: number): void {
+    this.step = step;
+    this.stage = 'step';
+    this.submitted.clear();
+    this.round = step + 1;
+    this.deadlineMs = nowMs + (this.isDrawStep(step) ? this.drawMs : this.writeMs);
+    this.turnToken += 1;
+    this.advanceIfDone(nowMs);
+  }
+
+  /** Everyone who is still connected has submitted. */
+  private advanceIfDone(nowMs: number): void {
+    if (this.stage !== 'step') return;
+    const waiting = this.ids.some((id) => !this.submitted.has(id) && this.host.player(id)?.connected);
+    if (!waiting) this.finishStep(nowMs);
+  }
+
+  private finishStep(nowMs: number): void {
+    const n = this.ids.length;
+    this.ids.forEach((id, seat) => {
+      if (this.submitted.has(id)) return;
+      const kind = this.isDrawStep(this.step) ? 'blank' : 'autoText';
+      this.chains[chainFor(seat, this.step, n)].push({ kind, authorId: id });
+    });
+    if (this.step + 1 < this.totalRounds) {
+      this.beginStep(this.step + 1, nowMs);
+      return;
+    }
+    this.stage = 'reveal';
+    this.cursor = new RevealCursor(this.chains.reduce((sum, c) => sum + c.length, 0), this.revealMs);
+    this.cursor.start(nowMs);
+    this.deadlineMs = this.cursor.deadline;
+    this.turnToken += 1;
+  }
+
+  private revealPosition(): { chain: number; upto: number } {
+    let index = Math.min(this.cursor.index, this.cursor.count - 1);
+    for (let chain = 0; chain < this.chains.length; chain += 1) {
+      const length = this.chains[chain].length;
+      if (index < length) return { chain, upto: index };
+      index -= length;
+    }
+    const last = this.chains.length - 1;
+    return { chain: last, upto: this.chains[last].length - 1 };
+  }
+
+  private afterReveal(nowMs: number): void {
+    this.turnToken += 1;
+    this.deadlineMs = this.cursor.deadline;
+    if (this.cursor.done) {
+      this.finished = true;
+      this.deadlineMs = null;
+    }
+    void nowMs;
+  }
+
+  private requireReveal(): void {
+    if (this.stage !== 'reveal') throw new EngineError('invalid_phase', 'Nothing to reveal yet.');
+  }
+
+  private requireHost(playerId: string): void {
+    if (!this.host.isHost(playerId)) throw new EngineError('unauthorized', 'Only the host can do that.');
+  }
+}
+
+export const chainMode: ModeDefinition = {
+  id: 'chain',
+  create: (host, settings) => new ChainGame(host, settings)
+};

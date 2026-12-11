@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MODES, type ModeMeta } from '../../../shared/modes';
-import { registerMode, unregisterMode } from '../modes/registry';
+import { chainMode } from '../modes/chain';
+import { registerMode } from '../modes/registry';
 import type { ModeGame } from '../modes/types';
 import { connectDisplay, createTestRoom, joinPlayer, spawnServer, type TestServer, type TestSocket } from './helpers';
 
@@ -28,16 +29,19 @@ const meta: ModeMeta = { id: 'chain', name: 'Boom', description: '', minPlayers:
 
 let server: TestServer;
 const sockets: TestSocket[] = [];
+const realIndex = MODES.findIndex((m) => m.id === 'chain');
+const realMeta = MODES[realIndex];
 beforeEach(async () => {
-  (MODES as ModeMeta[]).push(meta);
+  server = await spawnServer(); // registers the built-in modes
+  // Swap the real chain mode for the failing one for the length of each test.
+  (MODES as ModeMeta[])[realIndex] = meta;
   registerMode({ id: 'chain', create: () => new BoomGame() });
-  server = await spawnServer();
 });
 afterEach(async () => {
   for (const s of sockets.splice(0)) s.close();
   await server.close();
-  unregisterMode('chain');
-  (MODES as ModeMeta[]).pop();
+  (MODES as ModeMeta[])[realIndex] = realMeta;
+  registerMode(chainMode);
 });
 
 async function roomWithThree(): Promise<{ display: TestSocket; players: TestSocket[]; roomCode: string }> {

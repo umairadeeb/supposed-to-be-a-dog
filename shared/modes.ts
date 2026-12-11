@@ -28,6 +28,29 @@ export const MODES: readonly ModeMeta[] = [
     maxPlayers: 20,
     // Drawful keeps its own room settings (rounds, timers, prompt pack).
     settings: []
+  },
+  {
+    id: 'chain',
+    name: 'Draw Chain',
+    description: 'Write, draw and guess in a chain. Watch how it drifts.',
+    minPlayers: 3,
+    maxPlayers: 20,
+    settings: [
+      {
+        key: 'preset',
+        label: 'Style',
+        type: 'select',
+        options: [
+          { value: 'drawAndGuess', label: 'Draw and guess (short words)' },
+          { value: 'whispers', label: 'Whispers (long sentences)' }
+        ],
+        default: 'drawAndGuess'
+      },
+      { key: 'steps', label: 'Steps per chain', type: 'number', min: 3, max: 20, step: 1, default: 8 },
+      { key: 'drawSeconds', label: 'Drawing time', type: 'number', min: 30, max: 180, step: 10, default: 75, unit: 's' },
+      { key: 'writeSeconds', label: 'Writing time', type: 'number', min: 15, max: 120, step: 5, default: 40, unit: 's' },
+      { key: 'revealSeconds', label: 'Reveal step (0 = host steps)', type: 'number', min: 0, max: 60, step: 1, default: 12, unit: 's' }
+    ]
   }
 ];
 

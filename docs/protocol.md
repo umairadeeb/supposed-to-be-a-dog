@@ -126,3 +126,13 @@ Drawings are compact vector stroke documents (`DrawingDoc`: width, height, strok
 | `modeAction { action, payload? }` | client to server | Active players, mode defined; invalid input returns an `error` |
 
 Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; room is back in the lobby).
+
+### Draw Chain mode actions (`modeAction`)
+
+| Action | Payload | Who |
+|---|---|---|
+| `submitText` | `{ text }` | player on a text step |
+| `submitDrawing` | `{ drawing }` | player on a drawing step |
+| `revealBack`, `revealSkip` | none | host, during the reveal |
+
+Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` while playing (only the viewer's previous item) and `{ stage: 'reveal', items, ... }` afterwards.

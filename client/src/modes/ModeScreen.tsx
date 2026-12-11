@@ -3,6 +3,7 @@ import type { ModeId } from '../../../shared/modes';
 import { GlassPanel } from '../components/ui/GlassPanel';
 import { Shell } from '../components/ui/Shell';
 import { useGame } from '../app/GameProvider';
+import { ChainDisplay, ChainPlayer } from './chain/ChainScreens';
 
 export interface ModeScreens {
   Player: ComponentType;
@@ -10,7 +11,9 @@ export interface ModeScreens {
 }
 
 // Each mode adds its screens here when it lands.
-export const MODE_SCREENS: Partial<Record<ModeId, ModeScreens>> = {};
+export const MODE_SCREENS: Partial<Record<ModeId, ModeScreens>> = {
+  chain: { Player: ChainPlayer, Display: ChainDisplay }
+};
 
 /** The in-game screen for any mode other than drawful (which has its own phase screens). */
 export function ModeScreen({ display = false }: { display?: boolean }): React.JSX.Element {

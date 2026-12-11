@@ -1,3 +1,4 @@
+import { registerBuiltinModes } from './modes/index';
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -241,6 +242,7 @@ export interface App {
 }
 
 export function createApp(options: AppOptions): App {
+  registerBuiltinModes();
   const state = new AppState(options.now ?? Date.now);
   const handler = createRequestHandler(options.staticDir, options.env);
   const server = createServer((req, res) => {

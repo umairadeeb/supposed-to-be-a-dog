@@ -87,3 +87,8 @@ Fork of [AstralDrift/draw-party-game](https://github.com/AstralDrift/draw-party-
 
 - **With a TV:** open the site on the TV, then join from phones with the room code.
 - **Without a TV:** on a phone, enter a name and choose **Host a new game**. Everyone else joins with the code. If you tick the shared-screen box, open `/tv/CODE` on any screen to watch.
+
+## Game modes
+
+- **Fake It** (default): draw a prompt, write fake answers, vote for the truth.
+- **Draw Chain**: write a word, pass it on to be drawn, pass the drawing on to be described, and so on. At the end the host steps through each chain. Choose the *Whispers* style for long sentences.
