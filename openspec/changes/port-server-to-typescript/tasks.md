@@ -8,11 +8,11 @@
 
 ## 2. Engine port
 
-- [ ] 2.1 Port names, lobby seats, settings logic plus matching tests (`names.rs`, `lobby_seats.rs`, `settings.rs`). Verify: ported tests pass.
-- [ ] 2.2 Port prompts and prompt packs with data verbatim. Verify: `prompts.rs` tests ported (min 100 prompts per pack).
-- [ ] 2.3 Port drawing validation (stroke and size caps). Verify: `drawing_validation.rs` cases ported.
-- [ ] 2.4 Port phases, deadlines, reconnect. Verify: `phases_reconnect.rs` cases pass with fake clock.
-- [ ] 2.5 Port scoring, reactions, host actions, show/results staging. Verify: `scoring.rs`, `reactions.rs`, `host.rs`, `actions.rs`, `show.rs` cases pass.
+- [x] 2.1 Port names, lobby seats, settings logic plus matching tests (`names.rs`, `lobby_seats.rs`, `settings.rs`). Verify: ported tests pass.
+- [x] 2.2 Port prompts and prompt packs with data verbatim. Verify: `prompts.rs` tests ported (min 100 prompts per pack).
+- [x] 2.3 Port drawing validation (stroke and size caps). Verify: `drawing_validation.rs` cases ported.
+- [x] 2.4 Port phases, deadlines, reconnect. Verify: `phases_reconnect.rs` cases pass with fake clock.
+- [x] 2.5 Port scoring, reactions, host actions, show/results staging. Verify: `scoring.rs`, `reactions.rs`, `host.rs`, `actions.rs`, `show.rs` cases pass.
 
 ## 3. Server shell
 
