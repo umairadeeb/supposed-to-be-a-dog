@@ -9,9 +9,9 @@
 
 ## 2. Client
 
-- [x] 2.1 (implemented; Playwright test not written) Home screen: create or join; creation dialog with host screen toggle. Verify: Playwright mobile test creates a room without a TV and plays to results.
+- [x] 2.1 (`phone-rooms.e2e.ts` creates a room on a phone and plays without a TV) Home screen: create or join; creation dialog with host screen toggle. Verify: Playwright mobile test creates a room without a TV and plays to results.
 - [ ] 2.2 (reveal screens arrive with the modes) Phone reveal screen with host controls and follower view. Verify: Playwright with host plus 2 followers; narrow viewport screenshot check.
-- [x] 2.3 (implemented; e2e not extended) TV attach flow (enter code) and TV follower view. Verify: `npm run e2e:tv`, `e2e:tvbro` include attach, drop, rejoin.
+- [x] 2.3 (`phone-rooms.e2e.ts` attaches a TV by code and checks the unknown-room error; no drop/rejoin e2e) TV attach flow (enter code) and TV follower view. Verify: `npm run e2e:tv`, `e2e:tvbro` include attach, drop, rejoin.
 
 ## 3. Docs
 

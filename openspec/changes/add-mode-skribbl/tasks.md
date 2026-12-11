@@ -16,6 +16,6 @@
 
 ## 3. Client and docs
 
-- [x] 3.1 (built; no Playwright yet) Artist screen (word pick, tools, timer), guesser screen (blanks, guess box, feedback), spectator view, TV view. Verify: Playwright mobile and TV flows; narrow viewport screenshot.
+- [x] 3.1 (built; `phone-rooms.e2e.ts` checks the stroke reaches a guesser and a correct guess ends the turn) Artist screen (word pick, tools, timer), guesser screen (blanks, guess box, feedback), spectator view, TV view. Verify: Playwright mobile and TV flows; narrow viewport screenshot.
 - [ ] 3.2 Bot soak: 20 clients, 1 round, record CPU/RAM. Verify: numbers in `docs/deployment.md`.
 - [x] 3.3 Docs: protocol, architecture, mode guide, README how-to-play; `.ai/`. Verify: docs updated and reviewed.

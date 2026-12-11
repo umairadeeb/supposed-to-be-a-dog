@@ -10,8 +10,8 @@
 
 ## 2. Client
 
-- [x] 2.1 (screens built; no Playwright test yet) Start-word screen, describe-drawing screen (shows previous drawing only), draw-from-text screen. Verify: Playwright mobile test of a 3-player full game.
-- [x] 2.2 (built; no e2e yet) Chain reveal on phone and TV using the shared reveal cursor. Verify: e2e with host plus 2 followers and TV.
+- [x] 2.1 (screens built; `phone-rooms.e2e.ts` plays a 3-phone game to the end of the reveal) Start-word screen, describe-drawing screen (shows previous drawing only), draw-from-text screen. Verify: Playwright mobile test of a 3-player full game.
+- [x] 2.2 (built; covered by the same e2e, host plus 2 phones, no TV) Chain reveal on phone and TV using the shared reveal cursor. Verify: e2e with host plus 2 followers and TV.
 - [ ] 2.3 Soak: 20 bot clients, default cap. Verify: CPU/RAM in `docs/deployment.md`.
 
 ## 3. Docs
