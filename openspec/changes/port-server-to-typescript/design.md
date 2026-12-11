@@ -17,6 +17,8 @@ Rust server: `axum` + `tokio`; rooms in a mutex-guarded map; engine is a state m
 - **Lint/format:** existing client ESLint/Prettier config extended to server; TypeScript `strict`.
 - **Compatibility:** `MAX_PLAYERS` stays 8 in this change (changed in framework change).
 
+- **Shell decisions (step 3):** no mutex (single thread, handlers are synchronous); per-socket backpressure is `bufferedAmount > 8 MiB` (replaces the Rust 16-message channel); inbound frame cap 1 MiB; per-connection token bucket 40 burst / 20 per second with one `rate_limited` warning; logs carry codes and room codes only; esbuild bundle needs a `createRequire` banner for CommonJS deps.
+
 ## Risks / Trade-offs
 - Timer drift under load → deadlines stored as absolute ms and checked by a single tick loop per room.
 - Node memory baseline above Rust → measure with 5 rooms of 8 bots; record in docs/deployment.md.

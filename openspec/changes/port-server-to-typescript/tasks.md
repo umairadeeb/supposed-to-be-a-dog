@@ -16,9 +16,9 @@
 
 ## 3. Server shell
 
-- [ ] 3.1 Implement HTTP (health, static, SPA fallback) and env config with new names plus `DRAW_PARTY_*` fallback if still present. Verify: integration tests for health and static serving.
-- [ ] 3.2 Implement WebSocket sessions, hello/reconnect, room routing, per-connection rate and frame limits, safe logging. Verify: ported `main.rs` tests with real `ws` clients, plus oversize-frame and flood tests.
-- [ ] 3.3 Room cleanup timer (3 h idle). Verify: fake-clock test.
+- [x] 3.1 Implement HTTP (health, static, SPA fallback) and env config with new names plus `DRAW_PARTY_*` fallback if still present. Verify: integration tests for health and static serving. (Unknown `/api/*` routes now return 404 JSON instead of the Rust fallback to index.html; env legacy fallback kept.)
+- [x] 3.2 Implement WebSocket sessions, hello/reconnect, room routing, per-connection rate and frame limits, safe logging. Verify: ported `main.rs` tests with real `ws` clients, plus oversize-frame and flood tests.
+- [x] 3.3 Room cleanup timer (3 h idle). Verify: fake-clock test.
 
 ## 4. Switch-over
 
