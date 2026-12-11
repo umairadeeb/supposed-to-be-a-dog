@@ -7,3 +7,5 @@ client/artifacts/
 scripts/tvbro-device/.cache/
 .DS_Store
 *.log
+.claude/
+graphify-out/
