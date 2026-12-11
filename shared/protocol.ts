@@ -1,9 +1,13 @@
 import { MAX_NAME_LEN } from './constants';
+import { isModeId, type ModeId, type ModeSettings } from './modes';
+
+export type { ModeId, ModeSettings } from './modes';
 
 export { CANVAS_WIDTH, CANVAS_HEIGHT, MAX_NAME_LEN } from './constants';
 
 export type Role = 'display' | 'player';
-export type GamePhase = 'lobby' | 'drawing' | 'guessing' | 'voting' | 'results' | 'finalScores';
+/** `inGame` is the room-level phase for modes other than drawful; the mode reports its own stage in `modeView`. */
+export type GamePhase = 'lobby' | 'drawing' | 'guessing' | 'voting' | 'results' | 'finalScores' | 'inGame';
 export type GameMode = 'party' | 'practice';
 export type PromptPackId = 'safe-party' | 'party-chaos';
 export const PROMPT_PACK_OPTIONS = [
@@ -153,6 +157,12 @@ export interface RoomSnapshot {
   drawingSubmittedIds: string[];
   guessSubmittedIds: string[];
   voteSubmittedIds: string[];
+  /** Which game mode this room runs; absent on older servers (drawful). */
+  modeId?: ModeId;
+  /** Per-viewer view of the running mode (null in lobby and in drawful). */
+  modeView?: unknown;
+  /** Saved settings per mode, so switching modes keeps each one's choices. */
+  modeSettings?: Record<string, ModeSettings>;
 }
 
 export type ClientMessage =
@@ -168,6 +178,9 @@ export type ClientMessage =
   | { type: 'submitVote'; turnToken: number; optionId: string }
   | { type: 'sendReaction'; emoji: ReactionEmoji }
   | { type: 'heartbeat' }
+  | { type: 'setMode'; modeId: ModeId }
+  | { type: 'updateModeSettings'; modeId: ModeId; settings: ModeSettings }
+  | { type: 'modeAction'; action: string; payload?: unknown }
   | { type: 'leaveRoom' };
 
 export type ServerMessage =
@@ -248,6 +261,8 @@ export function phaseLabel(phase: GamePhase): string {
       return 'Results';
     case 'finalScores':
       return 'Final Scores';
+    case 'inGame':
+      return 'Playing';
   }
 }
 
@@ -306,7 +321,8 @@ function isGamePhase(value: unknown): value is GamePhase {
     value === 'guessing' ||
     value === 'voting' ||
     value === 'results' ||
-    value === 'finalScores'
+    value === 'finalScores' ||
+    value === 'inGame'
   );
 }
 
@@ -561,6 +577,7 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     isScoreEntries(value.finalScores) &&
     isStringArray(value.drawingSubmittedIds) &&
     isStringArray(value.guessSubmittedIds) &&
-    isStringArray(value.voteSubmittedIds)
+    isStringArray(value.voteSubmittedIds) &&
+    (value.modeId === undefined || isModeId(value.modeId))
   );
 }

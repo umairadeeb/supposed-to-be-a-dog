@@ -56,8 +56,8 @@ decisions:
     title: Spectators consume MAX_PLAYERS seats (same as active players)
     date: '2024-02-10'
     status: accepted
-    context: Mid-game joiners become spectators until next drawing round. Should spectators have unlimited seats or share the 8-player cap?
-    decision: Spectators consume MAX_PLAYERS (8) seats. Late joiners to a full room are rejected unless a disconnected player's seat can be reclaimed after 60s.
+    context: Mid-game joiners become spectators until next drawing round. Should spectators have unlimited seats or share the player cap?
+    decision: Spectators consume MAX_PLAYERS (20 since the mode framework; 8 originally) seats. Late joiners to a full room are rejected unless a disconnected player's seat can be reclaimed after 60s.
     consequences:
       positive:
         - Simple roster management

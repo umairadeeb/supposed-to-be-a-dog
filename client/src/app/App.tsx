@@ -12,6 +12,7 @@ import { PlayerGuessing, PlayerVoting } from '../views/player/PlayerPlay';
 import { PlayerFinal, PlayerResults } from '../views/player/PlayerResults';
 import { SpectatorPhase } from '../views/player/SpectatorWatch';
 import { isSpectator } from '../spectator';
+import { ModeScreen } from '../modes/ModeScreen';
 
 function DisplayApp(): React.JSX.Element {
   const { snapshot, status } = useGame();
@@ -43,7 +44,10 @@ function DisplayApp(): React.JSX.Element {
       body = <DisplayResults />;
       break;
     case 'finalScores':
-      body = <DisplayFinal />;
+      body = snapshot.modeId && snapshot.modeId !== 'drawful' ? <ModeScreen display /> : <DisplayFinal />;
+      break;
+    case 'inGame':
+      body = <ModeScreen display />;
       break;
     default: {
       const _exhaustive: never = snapshot.phase;
@@ -78,7 +82,9 @@ function PlayerApp(): React.JSX.Element {
     case 'results':
       return <PlayerResults />;
     case 'finalScores':
-      return <PlayerFinal />;
+      return snapshot.modeId && snapshot.modeId !== 'drawful' ? <ModeScreen /> : <PlayerFinal />;
+    case 'inGame':
+      return <ModeScreen />;
     default: {
       const _exhaustive: never = snapshot.phase;
       return _exhaustive;

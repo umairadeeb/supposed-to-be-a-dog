@@ -32,6 +32,13 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('submitVote'), turnToken: u64, optionId: z.string() }),
   z.object({ type: z.literal('sendReaction'), emoji: z.string() }),
   z.object({ type: z.literal('heartbeat') }),
+  z.object({ type: z.literal('setMode'), modeId: z.string() }),
+  z.object({
+    type: z.literal('updateModeSettings'),
+    modeId: z.string(),
+    settings: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()]))
+  }),
+  z.object({ type: z.literal('modeAction'), action: z.string().max(40), payload: z.unknown().optional() }),
   z.object({ type: z.literal('leaveRoom') })
 ]);
 

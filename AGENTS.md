@@ -44,7 +44,7 @@ npm run e2e              # Playwright tests
 - **Ephemeral rooms**: In-memory only; no accounts or database in v1. Rooms expire 3 hours after all disconnect.
 - **Vector drawings**: Compact stroke arrays, not image data URLs.
 - **Single protocol source**: message types, guards and limits live in `shared/` (`protocol.ts`, `constants.ts`); the server's inbound schema is `server/src/messages.ts`. Update `docs/protocol.md` with any change.
-- **Spectator seats**: Spectators consume `MAX_PLAYERS` (8) seats same as active players.
+- **Spectator seats**: Spectators consume `MAX_PLAYERS` (20) seats same as active players.
 
 ## When changing X, also update Y
 

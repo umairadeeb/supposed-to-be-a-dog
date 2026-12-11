@@ -141,3 +141,21 @@ workflows:
     touches_components:
       - server_main
       - client_app
+  add_game_mode:
+    description: Add a new game mode
+    steps:
+      - action: add_metadata
+        location: shared/modes.ts
+        note: Add the id to ModeId and an entry to MODES (name, description, min/max players, settings)
+      - action: implement_game
+        location: server/src/modes/<mode>.ts
+        note: Implement ModeGame (see server/src/modes/types.ts); never put another viewer's secrets in view()
+      - action: register
+        location: server/src/modes/registry.ts
+        note: registerMode at startup (server/src/app.ts imports it)
+      - action: add_screens
+        location: client/src/modes/ModeScreen.tsx
+        note: Add Player and Display screens to MODE_SCREENS
+      - action: test
+        command: npm --prefix server test && npm --prefix client test -- --run
+        note: Use server/src/engine-tests/modes.test.ts as the template

@@ -1,3 +1,4 @@
+import { ModeScreen } from '../../modes/ModeScreen';
 import { useGame } from '../../app/GameProvider';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { LookUpHero } from '../../components/ui/LookUpHero';
@@ -104,7 +105,9 @@ export function SpectatorPhase(): React.JSX.Element {
     case 'results':
       return <PlayerResults />;
     case 'finalScores':
-      return <PlayerFinal />;
+      return snapshot.modeId && snapshot.modeId !== 'drawful' ? <ModeScreen /> : <PlayerFinal />;
+    case 'inGame':
+      return <ModeScreen />;
     default: {
       const _exhaustive: never = snapshot.phase;
       return _exhaustive;

@@ -16,7 +16,7 @@ From `shared/protocol.ts` (defaults and limits):
 | Constant | Value | Notes |
 |----------|-------|-------|
 | `CANVAS_WIDTH` × `CANVAS_HEIGHT` | 1024 × 768 | Logical stroke canvas |
-| `MAX_PLAYERS` | 8 | Includes spectators |
+| `MAX_PLAYERS` | 20 | Includes spectators |
 | `MIN_PLAYERS` | 3 | Party start; Practice requires exactly 1 phone |
 | `DEFAULT_TOTAL_ROUNDS` | 2 | Range 1–3; Practice always uses one round |
 | `DEFAULT_DRAW_SECONDS` | 75 | Range 45–120 |
@@ -112,3 +112,17 @@ Presentation and game-award fields are additive. A client talking to an older se
 ## Drawings
 
 Drawings are compact vector stroke documents (`DrawingDoc`: width, height, strokes of color/size/points), not image data URLs. Limits above are enforced on the server; the pad also respects them in `client/src/drawing.ts`.
+
+## Game modes (framework)
+
+| Field / message | Direction | Meaning |
+|-----------------|-----------|---------|
+| `snapshot.modeId` | server to client | Running mode; absent means `drawful` |
+| `snapshot.modeView` | server to client | Per-viewer view of the mode (null in lobby and drawful) |
+| `snapshot.modeSettings` | server to client | Saved settings per mode |
+| `phase: "inGame"` | server to client | Room phase while a non-drawful mode runs |
+| `setMode { modeId }` | client to server | Host or display, lobby or final scores only |
+| `updateModeSettings { modeId, settings }` | client to server | Host or display, lobby only; the server clamps to the mode's definitions |
+| `modeAction { action, payload? }` | client to server | Active players, mode defined; invalid input returns an `error` |
+
+Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; room is back in the lobby).

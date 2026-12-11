@@ -25,7 +25,7 @@ components:
   server_protocol:
     purpose: Shared protocol types and gameplay constants (MAX_PLAYERS, timers, canvas size)
     location: shared/protocol.ts
-    description: Defines message type enums, gameplay constants including MAX_PLAYERS=8, MIN_PLAYERS=3, canvas dimensions, and timer ranges. Uses serde for JSON serialization.
+    description: Defines message type enums, gameplay constants including MAX_PLAYERS=20, MIN_PLAYERS=3, canvas dimensions, and timer ranges. Constants live in shared/constants.ts; mode metadata in shared/modes.ts.
     tech_stack:
       - typescript
       - serde

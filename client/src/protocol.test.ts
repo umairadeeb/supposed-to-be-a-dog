@@ -373,7 +373,8 @@ describe('protocol helpers', () => {
       guessing: 'Guessing',
       voting: 'Voting',
       results: 'Results',
-      finalScores: 'Final Scores'
+      finalScores: 'Final Scores',
+      inGame: 'Playing'
     };
     for (const [phase, label] of Object.entries(labels) as Array<[GamePhase, string]>) {
       expect(phaseLabel(phase)).toBe(label);

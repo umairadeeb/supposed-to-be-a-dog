@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import type {
+  ModeId,
   GamePhase,
   Role,
   RoomSettings,
@@ -153,6 +154,9 @@ export class AppState {
 }
 
 export function personalizeSnapshot(room: Room, snapshot: RoomSnapshot, clientId: string, role: Role): RoomSnapshot {
+  if (room.game) {
+    snapshot = { ...snapshot, modeView: room.modeView(clientId, role) };
+  }
   if (snapshot.phase !== 'voting' || role !== 'player') {
     return snapshot;
   }
@@ -378,6 +382,18 @@ function handleClientMessage(state: AppState, session: SessionKey, message: Clie
       return controllerAction(state, session, 'Only the TV display or the host phone can advance the game.', (room) =>
         room.handleStartOrAdvance(state.now())
       );
+    case 'setMode':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change the game mode.', (room) =>
+        room.setMode(message.modeId as ModeId, state.now())
+      );
+    case 'updateModeSettings':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change game settings.', (room) =>
+        room.updateModeSettings(message.modeId as ModeId, message.settings, state.now())
+      );
+    case 'modeAction':
+      return mutateCurrentRoom(state, session, (room) =>
+        room.modeAction(session.clientId, message.action, message.payload, state.now())
+      );
     case 'startPractice':
       return controllerAction(state, session, 'Only the TV display or the host phone can start Practice.', (room) =>
         room.handleStartPractice(state.now())
@@ -571,10 +587,28 @@ function mutateRoom(
     conn.roomCode = roomCode;
     messages.push(...state.roomMessages(roomCode, event));
   } catch (error) {
-    if (!(error instanceof EngineError)) throw error;
-    messages = state.targetedError(session, error.code, error.message);
+    if (error instanceof EngineError) {
+      messages = state.targetedError(session, error.code, error.message);
+    } else {
+      messages = abortRoomAfterFailure(state, roomCode, error);
+    }
   }
   deliverMany(messages);
+}
+
+/** A mode threw something unexpected: end that game, tell the room, leave other rooms alone. */
+function abortRoomAfterFailure(state: AppState, roomCode: string, error: unknown): OutboundMessage[] {
+  log.error('mode failure, returning room to lobby', { roomCode, error: error instanceof Error ? error.name : 'unknown' });
+  const room = state.rooms.get(roomCode);
+  if (!room) return [];
+  room.abortGame(state.now());
+  const messages = state.roomMessages(roomCode, 'phaseChanged');
+  for (const conn of state.connections.values()) {
+    if (conn.roomCode === roomCode) {
+      messages.push([conn.outbound, { type: 'error', code: 'game_failed', message: 'The game hit a problem and went back to the lobby.' }]);
+    }
+  }
+  return messages;
 }
 
 function disconnectClient(state: AppState, session: SessionKey): void {
@@ -593,8 +627,11 @@ function maintenance(state: AppState): void {
       const event = room.advanceIfExpired(now);
       if (event) changed.push([roomCode, event]);
     } catch (error) {
-      if (!(error instanceof EngineError)) throw error;
-      log.warn('timer advance failed', { roomCode, code: error.code });
+      if (error instanceof EngineError) {
+        log.warn('timer advance failed', { roomCode, code: error.code });
+      } else {
+        deliverMany(abortRoomAfterFailure(state, roomCode, error));
+      }
     }
   }
   for (const [roomCode, room] of [...state.rooms]) {

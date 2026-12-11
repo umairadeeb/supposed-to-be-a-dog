@@ -45,6 +45,10 @@ import type {
   VotingOption
 } from '../../shared/protocol';
 import { promptPackPrompts } from './prompts';
+import { DEFAULT_MODE_ID, MODES, defaultModeSettings, isModeId, modeMeta, normalizeModeSettings } from '../../shared/modes';
+import type { ModeId, ModeSettings } from '../../shared/protocol';
+import { getModeDefinition, modeAvailable } from './modes/registry';
+import type { ModeGame, ModeHost } from './modes/types';
 import { cmp, sortedEntries, sortedKeys, sortedValues } from './engine-util';
 import { rng, shuffle } from './rng';
 import { gameAwards, presentation, recordAwards, type AwardStats } from './show';
@@ -141,6 +145,11 @@ export class Room {
   hostPlayerId: string | null = null;
   displays = new Set<string>();
   settings: RoomSettings = defaultSettings();
+  modeId: ModeId = DEFAULT_MODE_ID;
+  /** Running game of a non-drawful mode; drawful state lives in `round` below. */
+  game: ModeGame | null = null;
+  private modeSettings = new Map<ModeId, ModeSettings>();
+  private turnBase = 0;
   currentRound = 0;
   turnToken = 0;
   deadlineMs: number | null = null;
@@ -390,8 +399,167 @@ export class Room {
     return player === undefined || player.sessionToken === sessionToken;
   }
 
+  /** Lobby (or final scores) only: choose which game this room plays. */
+  setMode(modeId: ModeId, nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    if (!isModeId(modeId) || !modeAvailable(modeId)) {
+      throw new EngineError('invalid_mode', 'That game mode is not available.');
+    }
+    if (this.phase !== 'lobby' && this.phase !== 'finalScores') {
+      throw new EngineError('invalid_phase', 'The game mode can only be changed in the lobby.');
+    }
+    if (this.phase === 'finalScores') {
+      this.ensureFinalScoresUnlocked(nowMs);
+      this.resetToLobby();
+    }
+    if (modeId !== this.modeId && this.pendingDrawingRetry !== null) {
+      this.abandonPendingDrawingRetry();
+    }
+    this.modeId = modeId;
+    return 'snapshot';
+  }
+
+  updateModeSettings(modeId: ModeId, raw: unknown, nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    if (!isModeId(modeId) || !modeAvailable(modeId)) {
+      throw new EngineError('invalid_mode', 'That game mode is not available.');
+    }
+    if (this.phase !== 'lobby') {
+      throw new EngineError('invalid_phase', 'Mode settings can only be changed in the lobby.');
+    }
+    this.modeSettings.set(modeId, normalizeModeSettings(modeId, raw));
+    return 'snapshot';
+  }
+
+  settingsForMode(modeId: ModeId): ModeSettings {
+    return this.modeSettings.get(modeId) ?? defaultModeSettings(modeId);
+  }
+
+  allModeSettings(): Record<string, ModeSettings> {
+    const out: Record<string, ModeSettings> = {};
+    for (const meta of MODES) {
+      if (modeAvailable(meta.id)) {
+        out[meta.id] = this.settingsForMode(meta.id);
+      }
+    }
+    return out;
+  }
+
+  /** What `viewerId` may see of the running mode (null outside a mode game). */
+  modeView(viewerId: string | null, role: 'display' | 'player'): unknown {
+    return this.game ? this.game.view(viewerId, role) : null;
+  }
+
+  /** Client message for the running mode (drawing strokes, guesses, ...). */
+  modeAction(playerId: string, action: string, payload: unknown, nowMs: number): EngineEvent {
+    if (this.phase !== 'inGame' || !this.game) {
+      throw new EngineError('invalid_phase', 'No game is running.');
+    }
+    this.touch(nowMs);
+    this.ensureActivePlayer(playerId, 'Only connected players can play.');
+    const event = this.game.action(playerId, action, payload, nowMs);
+    this.syncFromGame(nowMs);
+    return event;
+  }
+
+  /** A mode failed unexpectedly: end its game and return the room to the lobby. */
+  abortGame(nowMs: number): void {
+    this.touch(nowMs);
+    this.resetToLobby();
+  }
+
+  private resetToLobby(): void {
+    this.game = null;
+    this.phase = 'lobby';
+    this.currentRound = 0;
+    this.deadlineMs = null;
+    this.deadlineExtensionUsed = false;
+    this.turnToken += 1;
+    this.round = emptyRound();
+    this.pendingDrawingRetry = null;
+    this.currentRoundPromptViewers.clear();
+    this.awardStats.clear();
+    this.promoteSpectators();
+  }
+
+  private modeHost(): ModeHost {
+    return {
+      activePlayers: () => this.activePlayers().map((p) => ({ id: p.id, name: p.name })),
+      player: (id) => this.players.get(id),
+      addScore: (id, points) => {
+        const player = this.players.get(id);
+        if (player) player.score += points;
+      },
+      rng
+    };
+  }
+
+  private startModeGame(nowMs: number): void {
+    const definition = getModeDefinition(this.modeId);
+    if (!definition) {
+      throw new EngineError('invalid_mode', 'That game mode is not available.');
+    }
+    const meta = modeMeta(this.modeId);
+    const connectedCount = [...this.players.values()].filter((p) => p.connected).length;
+    if (connectedCount < meta.minPlayers) {
+      throw new EngineError('not_enough_players', `Need at least ${meta.minPlayers} players to start ${meta.name}.`);
+    }
+    if (connectedCount > meta.maxPlayers) {
+      throw new EngineError('too_many_players', `${meta.name} supports up to ${meta.maxPlayers} players.`);
+    }
+    // A fresh game with the phones currently present, like a drawful lobby start.
+    for (const [id, player] of [...this.players.entries()]) {
+      if (!player.connected) this.players.delete(id);
+    }
+    this.promoteSpectators();
+    this.retiredScores.clear();
+    this.awardStats.clear();
+    for (const player of this.players.values()) {
+      player.score = 0;
+      player.hasPlayed = true;
+    }
+    this.turnBase = this.turnToken + 1;
+    this.game = definition.create(this.modeHost(), this.settingsForMode(this.modeId));
+    this.game.start(nowMs);
+    this.phase = 'inGame';
+    this.syncFromGame(nowMs);
+  }
+
+  private syncFromGame(nowMs: number): void {
+    const game = this.game;
+    if (!game) return;
+    this.turnToken = this.turnBase + game.turnToken;
+    this.deadlineMs = game.deadlineMs;
+    this.currentRound = game.round;
+    if (game.finished && this.phase !== 'finalScores') {
+      this.phase = 'finalScores';
+      this.deadlineMs = deadlineAfter(nowMs, FINAL_SCORES_CELEBRATION_SECONDS);
+    }
+  }
+
+  private modeStartOrAdvance(nowMs: number): EngineEvent {
+    if (this.phase === 'lobby') {
+      this.startModeGame(nowMs);
+      return 'phaseChanged';
+    }
+    if (this.phase === 'finalScores') {
+      this.ensureFinalScoresUnlocked(nowMs);
+      this.startModeGame(nowMs);
+      return 'phaseChanged';
+    }
+    if (this.phase === 'inGame' && this.game) {
+      const event = this.game.advance(nowMs);
+      this.syncFromGame(nowMs);
+      return event;
+    }
+    throw new EngineError('invalid_phase', 'The game cannot be advanced right now.');
+  }
+
   handleStartOrAdvance(nowMs: number): EngineEvent {
     this.touch(nowMs);
+    if (this.modeId !== 'drawful') {
+      return this.modeStartOrAdvance(nowMs);
+    }
     switch (this.phase) {
       case 'lobby':
         this.startDrawingRound(nowMs, 'party');
@@ -420,6 +588,9 @@ export class Room {
 
   handleStartPractice(nowMs: number): EngineEvent {
     this.touch(nowMs);
+    if (this.modeId !== 'drawful') {
+      throw new EngineError('invalid_mode', 'Practice is only available in the Fake It mode.');
+    }
     switch (this.phase) {
       case 'lobby':
         this.startDrawingRound(nowMs, 'practice');
@@ -435,7 +606,7 @@ export class Room {
 
   extendDeadline(turnToken: number, nowMs: number): EngineEvent {
     this.ensureTurnToken(turnToken);
-    if (this.phase === 'lobby' || this.phase === 'results' || this.phase === 'finalScores') {
+    if (this.phase === 'lobby' || this.phase === 'results' || this.phase === 'finalScores' || this.phase === 'inGame') {
       throw new EngineError(
         'invalid_phase',
         'Only an active drawing, guessing, or voting timer can be extended.'
@@ -516,6 +687,11 @@ export class Room {
   }
 
   advanceIfReady(nowMs: number): EngineEvent | null {
+    if (this.game && this.phase === 'inGame') {
+      const event = this.game.rosterChanged(nowMs);
+      this.syncFromGame(nowMs);
+      return event;
+    }
     let advanced = false;
     for (;;) {
       if (this.phase === 'drawing' && this.connectedDrawersDone()) {
@@ -536,6 +712,12 @@ export class Room {
   }
 
   advanceIfExpired(nowMs: number): EngineEvent | null {
+    if (this.game && this.phase === 'inGame') {
+      const event = this.game.tick(nowMs);
+      this.syncFromGame(nowMs);
+      if (event) this.touch(nowMs);
+      return event;
+    }
     if (this.deadlineMs === null || nowMs < this.deadlineMs) {
       return null;
     }
@@ -661,7 +843,10 @@ export class Room {
       finalScores: this.finalScores(),
       drawingSubmittedIds: sortedKeys(this.round.drawings),
       guessSubmittedIds: sortedKeys(this.round.guesses),
-      voteSubmittedIds: sortedKeys(this.round.votes)
+      voteSubmittedIds: sortedKeys(this.round.votes),
+      modeId: this.modeId,
+      modeView: null,
+      modeSettings: this.allModeSettings()
     };
   }
 
@@ -1223,6 +1408,7 @@ export class Room {
   }
 
   totalRounds(): number {
+    if (this.game) return this.game.totalRounds;
     return this.gameMode === 'party' ? this.settings.rounds : 1;
   }
 

@@ -390,6 +390,10 @@ export function playerNeedsAction(snapshot: RoomSnapshot, clientId: string): boo
         snapshot.currentArtistId !== clientId &&
         !snapshot.voteSubmittedIds.includes(clientId)
       );
+    case 'inGame': {
+      const view = snapshot.modeView;
+      return typeof view === 'object' && view !== null && (view as { needsAction?: unknown }).needsAction === true;
+    }
     case 'lobby':
     case 'results':
     case 'finalScores':

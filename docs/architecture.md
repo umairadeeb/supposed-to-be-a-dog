@@ -79,7 +79,7 @@ Every award also produces a typed causal score event. Per-player event sums equa
 
 ## Spectators and seat limits
 
-- `MAX_PLAYERS` (8) includes spectators. Late joiners still consume a seat.
+- `MAX_PLAYERS` (20) includes spectators. Late joiners still consume a seat.
 - A new identity joining a full fresh lobby (round zero, no suspended drawing retry) may reclaim one seat whose player has been disconnected for at least 60 seconds. The longest-disconnected player is replaced first, with join time then player ID breaking ties. Reconnects clear that private disconnect timestamp; repeat disconnect notifications do not restart it. Available-capacity lobbies and active games retain their seats, and suspended retries keep their existing assignment-replacement rules.
 - Mid-game joiners arrive as `PlayerPublic.spectator: true` until the next drawing round, when the engine promotes them. A replacement waiting on a suspended blank-drawing retry remains a spectator only while that retry is preserved; abandoning it promotes connected replacements in the resulting fresh lobby.
 - Practice never promotes a late joiner during that game; it remains a one-player drawing round.
@@ -121,3 +121,16 @@ Display audio uses locally authored Web Audio arrangements and short effects. Br
 | Phase router | `client/src/app/App.tsx` |
 | Display / player screens | `client/src/views/` |
 | Drawing pad | `client/src/drawing.ts` |
+
+## Game modes
+
+A room runs one **mode**. `shared/modes.ts` lists the modes and their host-editable settings; `modeId` and `modeSettings` ride in every snapshot.
+
+- **Drawful** (`modeId: "drawful"`, default) is built into `Room` (`server/src/engine.ts`) and keeps its own phases (`drawing`, `guessing`, `voting`, `results`, `finalScores`), settings and scoring.
+- **Every other mode** implements `ModeGame` (`server/src/modes/types.ts`) and registers in `server/src/modes/registry.ts`. The room core keeps seats, host, reconnect, spectators, deadlines and cleanup. While a mode game runs, the room phase is `inGame` (then `finalScores`); the mode reports its own stage in `modeView`.
+- `modeView` is built per viewer (`Room.modeView(viewerId, role)`), so a secret word or unfinished drawing never reaches a client that must not see it.
+- Mode messages: `setMode`, `updateModeSettings` (host or display, lobby only) and `modeAction` (any active player, mode defined).
+- A mode that throws an unexpected error ends only that room's game: the room returns to the lobby and everyone gets a `game_failed` error.
+- Client: `client/src/modes/ModeScreen.tsx` maps `modeId` to its Player and Display screens; `ModePicker` is the host's mode and settings control (hidden while only one mode exists).
+
+To add a mode: see `.ai/workflows.yaml` (`add_game_mode`).

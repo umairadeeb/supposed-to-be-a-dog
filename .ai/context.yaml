@@ -35,5 +35,5 @@ constraints:
   - Drawings are vector strokes, not image data URLs
   - Rooms are ephemeral in-memory; no accounts or database in v1
   - Keep client protocol guards strict; reject unknown/malformed messages
-  - Spectators consume MAX_PLAYERS (8) seats same as active players
+  - Spectators consume MAX_PLAYERS (20) seats same as active players
   - After protocol changes, update shared/ (and server/src/messages.ts for inbound messages)

@@ -117,6 +117,8 @@ export function playerActionHint(phase: GamePhase, isArtist: boolean): string {
       return 'Watch who got cooked. Next drawing is loading.';
     case 'finalScores':
       return 'Cheer the podium. Yell for one more round.';
+    case 'inGame':
+      return 'Follow your phone — the game is on.';
     default: {
       const _exhaustive: never = phase;
       return _exhaustive;
