@@ -28,3 +28,4 @@ export const MAX_STROKES = 220;
 export const MAX_POINTS_PER_STROKE = 180;
 export const MAX_NAME_LEN = 24;
 export const MAX_GUESS_LEN = 60;
+export const ALLOWED_REACTIONS = ['😂', '😱', '🔥', '👏'] as const;
