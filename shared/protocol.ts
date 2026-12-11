@@ -163,10 +163,12 @@ export interface RoomSnapshot {
   modeView?: unknown;
   /** Saved settings per mode, so switching modes keeps each one's choices. */
   modeSettings?: Record<string, ModeSettings>;
+  /** Creator chose to run with a shared screen (hint only; any display may attach by code). */
+  hostScreen?: boolean;
 }
 
 export type ClientMessage =
-  | { type: 'createRoom' }
+  | { type: 'createRoom'; name?: string; hostScreen?: boolean }
   | { type: 'joinRoom'; roomCode: string; name: string }
   | { type: 'setName'; name: string; requestId: string }
   | { type: 'updateRoomSettings'; settings: RoomSettings }

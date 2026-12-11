@@ -20,7 +20,12 @@ export const roomSettings = z.object({
 });
 
 export const clientMessage = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('createRoom') }),
+  z.object({
+    type: z.literal('createRoom'),
+    // Phones may create a room: they send a name and whether a shared screen will be used.
+    name: z.string().optional(),
+    hostScreen: z.boolean().optional()
+  }),
   z.object({ type: z.literal('joinRoom'), roomCode: z.string(), name: z.string() }),
   z.object({ type: z.literal('setName'), name: z.string(), requestId: z.string().nullish() }),
   z.object({ type: z.literal('updateRoomSettings'), settings: roomSettings }),

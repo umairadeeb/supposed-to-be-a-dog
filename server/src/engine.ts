@@ -163,10 +163,27 @@ export class Room {
   createdAtMs: number;
   lastActiveMs: number;
 
-  constructor(code: string, displayId: string, hostToken: string, nowMs: number) {
+  /** Displays attached by room code to a phone-created room: they watch but cannot control. */
+  viewerDisplays = new Set<string>();
+  /** True when a phone created the room; no display owns it. */
+  createdByPhone: boolean;
+  /** Creator's choice: will a shared screen be used? Only changes lobby hints. */
+  hostScreen: boolean;
+
+  constructor(
+    code: string,
+    displayId: string | null,
+    hostToken: string,
+    nowMs: number,
+    options: { createdByPhone?: boolean; hostScreen?: boolean } = {}
+  ) {
     this.code = code;
     this.hostToken = hostToken;
-    this.displays.add(displayId);
+    this.createdByPhone = options.createdByPhone ?? false;
+    this.hostScreen = options.hostScreen ?? true;
+    if (displayId !== null) {
+      this.displays.add(displayId);
+    }
     this.createdAtMs = nowMs;
     this.lastActiveMs = nowMs;
   }
@@ -178,6 +195,11 @@ export class Room {
   addDisplay(displayId: string, nowMs: number): void {
     this.touch(nowMs);
     this.displays.add(displayId);
+  }
+
+  addViewerDisplay(displayId: string, nowMs: number): void {
+    this.touch(nowMs);
+    this.viewerDisplays.add(displayId);
   }
 
   upsertPlayer(playerId: string, name: string, nowMs: number): void {
@@ -354,6 +376,7 @@ export class Room {
 
   markDisconnected(clientId: string, nowMs: number): void {
     this.displays.delete(clientId);
+    this.viewerDisplays.delete(clientId);
     const player = this.players.get(clientId);
     if (player) {
       if (player.connected) {
@@ -361,7 +384,7 @@ export class Room {
       }
       player.connected = false;
     }
-    if (this.displays.size > 0 || [...this.players.values()].some((p) => p.connected)) {
+    if (this.displays.size > 0 || this.viewerDisplays.size > 0 || [...this.players.values()].some((p) => p.connected)) {
       this.touch(nowMs);
     }
     this.ensureHost();
@@ -486,6 +509,7 @@ export class Room {
     return {
       activePlayers: () => this.activePlayers().map((p) => ({ id: p.id, name: p.name })),
       player: (id) => this.players.get(id),
+      isHost: (id) => this.hostPlayerId === id,
       addScore: (id, points) => {
         const player = this.players.get(id);
         if (player) player.score += points;
@@ -794,6 +818,7 @@ export class Room {
   isExpired(nowMs: number): boolean {
     return (
       this.displays.size === 0 &&
+      this.viewerDisplays.size === 0 &&
       [...this.players.values()].every((p) => !p.connected) &&
       Math.max(0, nowMs - this.lastActiveMs) > ROOM_TTL_MS
     );
@@ -846,7 +871,8 @@ export class Room {
       voteSubmittedIds: sortedKeys(this.round.votes),
       modeId: this.modeId,
       modeView: null,
-      modeSettings: this.allModeSettings()
+      modeSettings: this.allModeSettings(),
+      hostScreen: this.hostScreen
     };
   }
 

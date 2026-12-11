@@ -20,3 +20,9 @@ Roles today: `display` and `player`; `createRoom` accepted from display only; th
 
 ## Open Questions
 - Room code length (4, 5, or 6)? Deferrable: start at 5, adjustable by constant.
+
+
+## Implementation notes
+
+- Room codes stay four letters. Join throttling per source (10 failures a minute, then a one-minute block), a creation limit of 6 rooms a minute per source and a 200-room cap replace longer codes.
+- Attach is `/tv/CODE` and needs no token. A viewer display cannot control the room.

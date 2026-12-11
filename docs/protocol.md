@@ -69,7 +69,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 
 | Type | Purpose |
 |------|---------|
-| `createRoom` | Display creates a room |
+| `createRoom` | Display creates a room, or a phone creates one with optional `name` and `hostScreen`; the phone becomes host and the reply carries an empty `hostToken` |
 | `joinRoom` | Player joins with `roomCode` + `name` |
 | `setName` | Rename player with a UUID `requestId` (no server phase gate; client exposes rename in lobby). The field is optional only for compatibility with older clients. |
 | `updateRoomSettings` | Display or host phone updates timers/rounds/pack (lobby only; numeric values are server-clamped) |

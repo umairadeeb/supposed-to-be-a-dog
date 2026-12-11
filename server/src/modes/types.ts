@@ -8,6 +8,8 @@ export interface ModeHost {
   activePlayers(): Array<{ id: string; name: string }>;
   player(id: string): { id: string; name: string; connected: boolean; spectator: boolean } | undefined;
   addScore(id: string, points: number): void;
+  /** True when this player is the room host (steps the reveal on phones). */
+  isHost(id: string): boolean;
   rng: typeof rng;
 }
 

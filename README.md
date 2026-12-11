@@ -82,3 +82,8 @@ MIT — see [LICENSE](LICENSE).
 ## Origin
 
 Fork of [AstralDrift/draw-party-game](https://github.com/AstralDrift/draw-party-game) at commit `694bcd0`, under the MIT license. The upstream `LICENSE` and copyright line are kept unchanged.
+
+## Playing with or without a shared screen
+
+- **With a TV:** open the site on the TV, then join from phones with the room code.
+- **Without a TV:** on a phone, enter a name and choose **Host a new game**. Everyone else joins with the code. If you tick the shared-screen box, open `/tv/CODE` on any screen to watch.

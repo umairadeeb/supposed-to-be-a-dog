@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogIn, PencilLine } from 'lucide';
+import { LogIn, PencilLine, Plus } from 'lucide';
 import { useGame } from '../../app/GameProvider';
 import { Button } from '../../components/ui/Button';
 import { Field, TextInput } from '../../components/ui/Field';
@@ -18,6 +18,7 @@ export function JoinScreen(): React.JSX.Element {
     setRoomCodeDraft,
     setErrorMessage,
     joinRoom,
+    createRoom,
     cancelJoin,
     clearError
   } = useGame();
@@ -26,6 +27,7 @@ export function JoinScreen(): React.JSX.Element {
     field: 'roomCode' | 'name';
     message: string;
   } | null>(null);
+  const [useScreen, setUseScreen] = useState(false);
   const joinFormRef = useRef<HTMLFormElement>(null);
   const joinStartedRef = useRef(false);
   const confirmedRoomCode = manualRoomEntry ? '' : initialRoomCode;
@@ -89,6 +91,24 @@ export function JoinScreen(): React.JSX.Element {
     setValidationError(null);
     clearError();
     joinRoom(roomCode, name);
+  };
+
+  const host = () => {
+    const name = playerName.trim();
+    if (!name) {
+      const message = 'Enter your name so everyone knows who is playing.';
+      setValidationError({ field: 'name', message });
+      setErrorMessage(message);
+      focusName();
+      return;
+    }
+    if (joinStartedRef.current) {
+      return;
+    }
+    joinStartedRef.current = true;
+    setValidationError(null);
+    clearError();
+    createRoom(name, useScreen);
   };
 
   return (
@@ -200,6 +220,29 @@ export function JoinScreen(): React.JSX.Element {
             </Button>
           ) : null}
         </form>
+        {displayCode ? null : (
+          <div className="join-host">
+            <label className="join-host-screen">
+              <input
+                type="checkbox"
+                checked={useScreen}
+                disabled={joining}
+                onChange={(event) => setUseScreen(event.target.checked)}
+              />{' '}
+              I will use a shared screen (TV)
+            </label>
+            <Button
+              type="button"
+              variant="ghost"
+              icon={Plus}
+              wide
+              disabled={joining}
+              onClick={host}
+            >
+              Host a new game
+            </Button>
+          </div>
+        )}
       </GlassPanel>
     </Shell>
   );

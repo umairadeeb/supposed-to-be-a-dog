@@ -53,6 +53,8 @@ export class OutboundTarget {
 export class Connection {
   readonly key: SessionKey;
   roomCode: string | null = null;
+  /** Address used for rate limits (see clientSource in app.ts). */
+  source = 'unknown';
   readonly outbound: OutboundTarget;
 
   constructor(

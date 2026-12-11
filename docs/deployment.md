@@ -8,6 +8,8 @@ The server serves the built client from `client/dist`. Static-only hosting is no
 |----------|---------|-----------------|
 | `SUPPOSED_DOG_BIND` | Listen address | `127.0.0.1:3000` locally; Docker sets `0.0.0.0:3000` |
 | `SUPPOSED_DOG_STATIC_DIR` | Built client directory | `client/dist` (Docker: `/app/client/dist`) |
+| `SUPPOSED_DOG_ALLOWED_ORIGINS` | Optional comma-separated list of extra browser origins allowed to open a WebSocket. Same-origin only when unset | Needed only if the page and server are on different origins |
+| `SUPPOSED_DOG_TRUST_PROXY` | Set to `1` to take the client address from `X-Forwarded-For` for join and room-creation throttling | Set behind a reverse proxy, otherwise all players share the proxy address |
 | `DRAW_PARTY_BIND`, `DRAW_PARTY_STATIC_DIR` | Legacy names, read only when the matching `SUPPOSED_DOG_*` variable is unset | Remove once deployments use the new names |
 | `RAILWAY_GIT_COMMIT_SHA` / `GIT_SHA` | Health `gitSha` | Optional |
 | `RAILWAY_GIT_BRANCH` / `GIT_BRANCH` | Health `gitBranch` | Optional |

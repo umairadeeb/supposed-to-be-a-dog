@@ -119,6 +119,11 @@ export function PlayerLobby(): React.JSX.Element {
               <strong className="mini-room-code">{snapshot.roomCode}</strong>
             </div>
           ) : null}
+          {isHost && snapshot.hostScreen ? (
+            <p className="player-ready-meter">
+              On the TV, open {window.location.origin}/tv/{snapshot.roomCode}
+            </p>
+          ) : null}
           {readyNote ? <p className="player-ready-meter">{readyNote}</p> : null}
           {isHost ? (
             <>

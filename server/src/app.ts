@@ -33,6 +33,20 @@ export interface AppOptions {
   autoMaintenance?: boolean;
 }
 
+/** Hobby-sized ceiling so a flood of creations cannot exhaust memory. */
+export const MAX_ROOMS = 200;
+/** Wrong-room-code guesses allowed per source per window before a cool-down. */
+export const JOIN_FAILURES_BEFORE_BLOCK = 10;
+export const JOIN_WINDOW_MS = 60_000;
+export const JOIN_BLOCK_MS = 60_000;
+const MAX_ROOM_CREATIONS_PER_MINUTE = 6;
+
+interface Attempts {
+  failures: number;
+  windowStart: number;
+  blockedUntil: number;
+}
+
 interface WsQuery {
   room: string | null;
   role: Role;
@@ -44,8 +58,54 @@ interface WsQuery {
 export class AppState {
   rooms = new Map<string, Room>();
   connections = new Map<string, Connection>();
+  private attempts = new Map<string, Attempts>();
+  private creations = new Map<string, number[]>();
 
   constructor(readonly now: () => number) {}
+
+  /** True while this source is cooling down after too many wrong room codes. */
+  isBlocked(source: string): boolean {
+    const entry = this.attempts.get(source);
+    return entry !== undefined && this.now() < entry.blockedUntil;
+  }
+
+  recordJoinFailure(source: string): void {
+    const now = this.now();
+    let entry = this.attempts.get(source);
+    if (!entry || now - entry.windowStart > JOIN_WINDOW_MS) {
+      entry = { failures: 0, windowStart: now, blockedUntil: 0 };
+      this.attempts.set(source, entry);
+    }
+    entry.failures += 1;
+    if (entry.failures >= JOIN_FAILURES_BEFORE_BLOCK) {
+      entry.blockedUntil = now + JOIN_BLOCK_MS;
+      entry.failures = 0;
+      entry.windowStart = now;
+    }
+  }
+
+  /** At most a few room creations per source per minute. */
+  allowCreation(source: string): boolean {
+    const now = this.now();
+    const recent = (this.creations.get(source) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= MAX_ROOM_CREATIONS_PER_MINUTE) {
+      this.creations.set(source, recent);
+      return false;
+    }
+    recent.push(now);
+    this.creations.set(source, recent);
+    return true;
+  }
+
+  pruneAttempts(): void {
+    const now = this.now();
+    for (const [source, entry] of this.attempts) {
+      if (now > entry.blockedUntil && now - entry.windowStart > JOIN_WINDOW_MS) this.attempts.delete(source);
+    }
+    for (const [source, times] of this.creations) {
+      if (!times.some((t) => now - t < 60_000)) this.creations.delete(source);
+    }
+  }
 
   connection(session: SessionKey): Connection | undefined {
     const conn = this.connections.get(session.clientId);
@@ -191,6 +251,12 @@ export function createApp(options: AppOptions): App {
     });
   });
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
+  const env = options.env ?? process.env;
+  const trustProxy = env.SUPPOSED_DOG_TRUST_PROXY === '1';
+  const allowedOrigins = (env.SUPPOSED_DOG_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
 
   server.on('upgrade', (req, socket: Duplex, head) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -200,7 +266,13 @@ export function createApp(options: AppOptions): App {
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => handleSocket(state, ws, query));
+    if (!originAllowed(req.headers.origin, req.headers.host, allowedOrigins)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    const source = clientSource(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
+    wss.handleUpgrade(req, socket, head, (ws) => handleSocket(state, ws, query, source));
   });
 
   const tick = (): void => maintenance(state);
@@ -239,14 +311,36 @@ function parseWsQuery(url: URL): WsQuery | null {
 
 const nonBlank = (value: string | null): string | null => (value !== null && value.trim() !== '' ? value : null);
 
-function handleSocket(state: AppState, ws: WebSocket, query: WsQuery): void {
+/** Same-origin only by default; extra origins come from SUPPOSED_DOG_ALLOWED_ORIGINS. Non-browser clients send no Origin. */
+export function originAllowed(origin: string | undefined, host: string | undefined, allowed: string[]): boolean {
+  if (!origin) return true;
+  try {
+    const url = new URL(origin);
+    if (host && url.host.toLowerCase() === host.toLowerCase()) return true;
+    return allowed.includes(origin.toLowerCase()) || allowed.includes(url.host.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** The address used for rate limits; only trust X-Forwarded-For behind a proxy you control. */
+export function clientSource(remote: string | undefined, forwarded: string | string[] | undefined, trustProxy: boolean): string {
+  if (trustProxy && forwarded) {
+    const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded).split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return remote ?? 'unknown';
+}
+
+function handleSocket(state: AppState, ws: WebSocket, query: WsQuery, source: string): void {
   const clientId = nonBlank(query.clientId) ?? randomUUID();
   const sessionToken = nonBlank(query.sessionToken) ?? randomUUID();
   const requestedRoom = query.room === null ? null : query.room.toUpperCase();
   const connection = new Connection(clientId, query.role, sessionToken, ws);
+  connection.source = source;
   const session = connection.key;
 
-  const rejection = admit(state, connection, query, requestedRoom);
+  const rejection = admit(state, connection, query, requestedRoom, source);
   if (rejection) {
     ws.send(JSON.stringify({ type: 'error', code: rejection[0], message: rejection[1] }));
     ws.close();
@@ -300,7 +394,8 @@ function admit(
   state: AppState,
   connection: Connection,
   query: WsQuery,
-  requestedRoom: string | null
+  requestedRoom: string | null,
+  source: string
 ): [string, string] | null {
   const session = connection.key;
   const clientId = session.clientId;
@@ -315,14 +410,17 @@ function admit(
     }
   }
   if (requestedRoom !== null) {
+    if (state.isBlocked(source)) {
+      return ['too_many_attempts', 'Too many wrong room codes. Wait a minute and try again.'];
+    }
     const room = state.rooms.get(requestedRoom);
-    if (query.role === 'display') {
-      if (!room) return ['room_not_found', 'That room does not exist.'];
-      if (query.hostToken !== room.hostToken) {
-        return ['unauthorized_display', 'This display is not authorized for that room.'];
-      }
-    } else if (!room) {
+    if (!room) {
+      state.recordJoinFailure(source);
       return ['room_not_found', 'That room does not exist.'];
+    }
+    // A display may attach to a phone-created room by code alone, as a viewer.
+    if (query.role === 'display' && !room.createdByPhone && query.hostToken !== room.hostToken) {
+      return ['unauthorized_display', 'This display is not authorized for that room.'];
     }
   }
 
@@ -349,7 +447,11 @@ function admit(
       const now = state.now();
       const room = state.rooms.get(requestedRoom);
       if (room) {
-        room.addDisplay(clientId, now);
+        if (room.createdByPhone) {
+          room.addViewerDisplay(clientId, now);
+        } else {
+          room.addDisplay(clientId, now);
+        }
         const snapshot = room.snapshot(now);
         const conn = state.connection(session);
         if (conn) conn.roomCode = requestedRoom;
@@ -369,7 +471,7 @@ function admit(
 function handleClientMessage(state: AppState, session: SessionKey, message: ClientMessage): void {
   switch (message.type) {
     case 'createRoom':
-      return createRoom(state, session);
+      return createRoom(state, session, message.name ?? null, message.hostScreen ?? true);
     case 'joinRoom':
       return joinRoom(state, session, message.roomCode, message.name);
     case 'setName':
@@ -462,10 +564,17 @@ function sendReaction(state: AppState, session: SessionKey, emoji: string): void
   deliverMany(messages);
 }
 
-function createRoom(state: AppState, session: SessionKey): void {
+function createRoom(state: AppState, session: SessionKey, name: string | null, hostScreen: boolean): void {
   const conn = state.connection(session);
-  if (!conn || conn.role !== 'display') {
-    deliverMany(state.targetedError(session, 'display_only', 'Only the TV display can create rooms.'));
+  if (!conn) {
+    return;
+  }
+  if (conn.role === 'player') {
+    createPhoneRoom(state, session, name, hostScreen);
+    return;
+  }
+  if (state.rooms.size >= MAX_ROOMS) {
+    deliverMany(state.targetedError(session, 'server_busy', 'This server is full. Try again later.'));
     return;
   }
   const roomCode = generateRoomCode(new Set(state.rooms.keys()));
@@ -476,6 +585,39 @@ function createRoom(state: AppState, session: SessionKey): void {
   state.rooms.set(roomCode, room);
   conn.roomCode = roomCode;
   conn.outbound.deliver({ type: 'roomCreated', snapshot, hostToken });
+}
+
+/** A phone creates the room and becomes its host; a TV may attach later by code. */
+function createPhoneRoom(state: AppState, session: SessionKey, name: string | null, hostScreen: boolean): void {
+  const conn = state.connection(session);
+  if (!conn) return;
+  const fail = (code: string, message: string): void => deliverMany(state.targetedError(session, code, message));
+  if (conn.roomCode !== null) {
+    fail('session_in_use', 'This player session is already active in another room.');
+    return;
+  }
+  if (state.rooms.size >= MAX_ROOMS) {
+    fail('server_busy', 'This server is full. Try again later.');
+    return;
+  }
+  if (!state.allowCreation(conn.source)) {
+    fail('too_many_rooms', 'Too many rooms created. Wait a minute and try again.');
+    return;
+  }
+  const roomCode = generateRoomCode(new Set(state.rooms.keys()));
+  const now = state.now();
+  const room = new Room(roomCode, null, '', now, { createdByPhone: true, hostScreen });
+  try {
+    room.upsertPlayerWithSession(session.clientId, conn.sessionToken, name ?? 'Player', now);
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    fail(error.code, error.message);
+    return;
+  }
+  state.rooms.set(roomCode, room);
+  conn.roomCode = roomCode;
+  conn.outbound.deliver({ type: 'roomCreated', snapshot: room.snapshot(now), hostToken: '' });
+  deliverMany(state.roomMessages(roomCode, 'playerListChanged'));
 }
 
 function joinRoom(state: AppState, session: SessionKey, roomCode: string, name: string): void {
@@ -634,6 +776,7 @@ function maintenance(state: AppState): void {
       }
     }
   }
+  state.pruneAttempts();
   for (const [roomCode, room] of [...state.rooms]) {
     if (room.isExpired(now)) {
       state.rooms.delete(roomCode);
