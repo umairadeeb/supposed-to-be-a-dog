@@ -1,10 +1,10 @@
+import { DogMark } from '../../components/ui/DogMark';
 import { useEffect, useRef, useState } from 'react';
-import { LogIn, PencilLine, Plus } from 'lucide';
+import { LogIn, Plus } from 'lucide';
 import { useGame } from '../../app/GameProvider';
 import { Button } from '../../components/ui/Button';
 import { Field, TextInput } from '../../components/ui/Field';
 import { GlassPanel } from '../../components/ui/GlassPanel';
-import { LucideIcon } from '../../components/ui/LucideIcon';
 import { Shell } from '../../components/ui/Shell';
 
 export function JoinScreen(): React.JSX.Element {
@@ -116,7 +116,7 @@ export function JoinScreen(): React.JSX.Element {
       <GlassPanel className="narrow join-card player-join-card">
         <div className="join-brand" aria-hidden="true">
           <span className="brand-mark">
-            <LucideIcon icon={PencilLine} className="brand-icon" />
+            <DogMark />
           </span>
           <span className="join-wordmark">It's Supposed to Be a Dog</span>
         </div>

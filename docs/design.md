@@ -2,6 +2,17 @@
 
 Implementation lives under `client/src/design/` (tokens, base, components, drawing, layout, motion, glass, and the final show layer). This document is the sole implementation-binding design contract; keep CSS tokens aligned when either side changes. The repository-root `DESIGN.md` is historical reference only, and discrepancies resolve in favor of this document.
 
+## 0. Party look (current)
+
+`client/src/design/party.css` loads last and is the source of truth for colour, shape and elevation. It re-themes the tokens the older sheets read, so sections 1 to 7 below still describe structure but their glass colours, blur and shadows are **superseded**:
+
+- **Palette:** deep indigo page (`--party-bg` `#150a38`), solid indigo panels (`#2a1670`), yellow primary (`#ffd23f`, dark ink `#241058` on it), pink and cyan accents, brighter player accents.
+- **Shape:** solid panels with a 2px edge and a hard offset shadow; chunky 20px-radius buttons that press down 3px; no backdrop blur anywhere (TV WebViews).
+- **Type:** Fredoka (variable, OFL, self-hosted) for display and room codes; DM Sans for body; IBM Plex Mono for code-like text.
+- **Mascot:** `DogMark` (inline SVG, drawn for this project) and `client/public/icon.svg`.
+- **Checks:** `src/design/contrast.test.ts` asserts 4.5:1 for the text pairs; reduced motion removes button transitions and transforms.
+- **Not done:** the older glass rules in `glass.css`, `layout.css` and `show.css` still exist underneath and should be removed screen by screen; the TV Bro pixel baselines must be regenerated on Linux.
+
 ## 1. Atmosphere & Identity
 
 It's Supposed to Be a Dog is a living-room comedy game show: frosted glass over a deep charcoal stage, huge punchline typography, player-color accents, and a few hand-drawn marks. The glass provides clarity; the drawings, ridiculous titles, and earned reactions provide personality. The signature is frosted glass — hairline borders, gentle blur, and layered depth — never neon arcade chrome, purple SaaS gradients, cream/terracotta editorial, or newspaper density.

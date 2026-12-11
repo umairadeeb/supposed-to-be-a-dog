@@ -1,4 +1,5 @@
-import { PencilLine, Play } from 'lucide';
+import { DogMark } from '../../components/ui/DogMark';
+import { Play } from 'lucide';
 import { AudioControl } from '../../components/ui/AudioControl';
 import { useGame } from '../../app/GameProvider';
 import { PARTY_MIN_PLAYERS } from '../../controller';
@@ -6,7 +7,6 @@ import { displayLobbyStartNote } from '../../polish';
 import { activePlayers, connectedSpectators } from '../../spectator';
 import { Button } from '../../components/ui/Button';
 import { GlassPanel } from '../../components/ui/GlassPanel';
-import { LucideIcon } from '../../components/ui/LucideIcon';
 import { PlayerList } from '../../components/ui/PlayerList';
 import { QrCode } from '../../components/ui/QrCode';
 
@@ -31,7 +31,7 @@ export function DisplayLobby(): React.JSX.Element {
       <GlassPanel className="room-panel">
         <div className="tv-brand" aria-hidden="true">
           <span className="brand-mark">
-            <LucideIcon icon={PencilLine} className="brand-icon" />
+            <DogMark />
           </span>
           <span className="tv-wordmark">It's Supposed to Be a Dog</span>
         </div>

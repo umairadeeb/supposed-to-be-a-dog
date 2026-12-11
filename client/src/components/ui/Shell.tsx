@@ -1,7 +1,6 @@
+import { DogMark } from './DogMark';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { PencilLine } from 'lucide';
 import { Atmosphere } from './Atmosphere';
-import { LucideIcon } from './LucideIcon';
 import { useGame } from '../../app/GameProvider';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { phaseLabel } from '../../protocol';
@@ -64,7 +63,7 @@ export function Shell({ title, children }: ShellProps): React.JSX.Element {
         <header className="topbar">
           <div className="brand-lockup">
             <span className="brand-mark">
-              <LucideIcon icon={PencilLine} className="brand-icon" />
+              <DogMark />
             </span>
             <div>
               <div className="brand">{title}</div>

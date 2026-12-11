@@ -1,6 +1,6 @@
 # It's Supposed to Be a Dog Historical Design Reference
 
-> **Historical reference only.** The implementation-binding design contract is [`docs/design.md`](docs/design.md). When the two documents differ, `docs/design.md` wins; add or change product design rules there, not here.
+> **Historical reference only (the glass look; the party look replaced it, see `docs/design.md` section 0).** The implementation-binding design contract is [`docs/design.md`](docs/design.md). When the two documents differ, `docs/design.md` wins; add or change product design rules there, not here.
 
 ## 1. Atmosphere & Identity
 

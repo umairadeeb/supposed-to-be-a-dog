@@ -1,0 +1,274 @@
+/* Party look: bold colour, chunky controls, solid panels. Loaded last, so it re-themes the
+   tokens the older sheets read and restyles the shared components in one place.
+   Contrast of the text/background pairs is checked in src/design/contrast.test.ts. */
+:root {
+  --party-bg: #150a38;
+  --party-panel: #2a1670;
+  --party-panel-soft: #231261;
+  --party-panel-strong: #36208c;
+  --party-edge: rgba(255, 255, 255, 0.2);
+  --party-shadow: rgba(6, 2, 24, 0.6);
+  --party-yellow: #ffd23f;
+  --party-yellow-deep: #b8860b;
+  --party-pink: #ff5fa2;
+  --party-cyan: #3de0ff;
+  --party-ink: #241058;
+
+  --bg-deep: var(--party-bg);
+  --color-canvas-deep: var(--party-bg);
+  --color-canvas-mid: #21115a;
+  --color-canvas-high: #2e1a7a;
+  --text-primary: #fff8e7;
+  --text-secondary: #d9d0ff;
+  --text-tertiary: #b3a6ec;
+  --color-text-primary: #fff8e7;
+  --color-text-secondary: #d9d0ff;
+  --color-text-tertiary: #b3a6ec;
+  --accent: var(--party-yellow);
+  --accent-hover: #ffe074;
+  --accent-soft: rgba(255, 210, 63, 0.22);
+  --color-action: var(--party-yellow);
+  --color-action-high: var(--party-cyan);
+  --status-success: #5df2a6;
+  --status-warning: #ffd23f;
+  --status-danger: #ff7a8f;
+  --color-success: #5df2a6;
+  --color-warning: #ffd23f;
+  --color-error: #ff7a8f;
+  --surface-glass: var(--party-panel);
+  --surface-glass-soft: var(--party-panel-soft);
+  --surface-glass-strong: var(--party-panel-strong);
+  --surface-tv: var(--party-panel);
+  --surface-tv-soft: var(--party-panel-soft);
+  --surface-tv-strong: var(--party-panel-strong);
+  --border-hairline: var(--party-edge);
+  --border-strong: rgba(255, 255, 255, 0.4);
+  --glow-a: rgba(255, 95, 162, 0.3);
+  --glow-b: rgba(61, 224, 255, 0.16);
+  --glow-c: rgba(255, 210, 63, 0.1);
+  --player-accent-0: #3de0ff;
+  --player-accent-1: #5df2a6;
+  --player-accent-2: #b8f25d;
+  --player-accent-3: #ffd23f;
+  --player-accent-4: #ff9f5d;
+  --player-accent-5: #ff5fa2;
+  --player-accent-6: #c58bff;
+  --player-accent-7: #9fb4ff;
+  --font-display: 'Fredoka', 'Syne', 'Segoe UI Display', 'Avenir Next', sans-serif;
+  --radius-pill: 20px;
+}
+
+html,
+body {
+  background: var(--party-bg);
+}
+
+.atmosphere {
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 10%, var(--glow-a), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 90% 15%, var(--glow-b), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, var(--glow-c), transparent 50%),
+    linear-gradient(180deg, #1d0f4d 0%, var(--party-bg) 60%, #0e0626 100%);
+}
+
+.atmosphere__orb--a {
+  background: rgba(255, 95, 162, 0.3);
+}
+
+.atmosphere__orb--b {
+  background: rgba(61, 224, 255, 0.2);
+}
+
+.atmosphere__orb--c {
+  background: rgba(255, 210, 63, 0.1);
+}
+
+/* Panels: solid fill, thick edge, hard drop shadow instead of frosted glass. */
+.glass-panel,
+.app-shell.display .glass-panel {
+  background: var(--party-panel);
+  border: 2px solid var(--party-edge);
+  border-radius: 28px;
+  box-shadow: 0 6px 0 var(--party-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.glass-panel--soft,
+.app-shell.display .glass-panel--soft {
+  background: var(--party-panel-soft);
+}
+
+.glass-panel--strong,
+.app-shell.display .glass-panel--strong {
+  background: var(--party-panel-strong);
+}
+
+h1,
+h2,
+h3,
+.panel-title,
+.prompt,
+.eyebrow {
+  font-family: var(--font-display);
+}
+
+h1,
+h2,
+h3,
+.prompt {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Buttons: chunky, pressable. The text is dark on yellow, light on the other fills. */
+.btn {
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 5px 0 var(--party-shadow);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--party-shadow);
+}
+
+.btn--primary {
+  background: var(--party-yellow);
+  color: var(--party-ink);
+  box-shadow: 0 5px 0 var(--party-yellow-deep);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn--primary:active:not(:disabled) {
+  box-shadow: 0 2px 0 var(--party-yellow-deep);
+}
+
+.btn--secondary {
+  background: var(--party-panel-strong);
+  border: 2px solid var(--party-edge);
+  color: var(--text-primary);
+}
+
+.btn--ghost {
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+
+.btn--ghost:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.btn.is-selected,
+.tool-button.is-selected {
+  border-color: var(--party-yellow);
+  background: var(--accent-soft);
+}
+
+input,
+select,
+textarea {
+  border-radius: 16px;
+}
+
+.text-input,
+input[type='text'],
+input[type='number'],
+select,
+textarea {
+  background: var(--party-bg);
+  border: 2px solid var(--party-edge);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--party-cyan);
+  outline-offset: 3px;
+}
+
+/* Room code: the one thing everyone must read across the room. */
+.room-code,
+.mini-room-code,
+.join-room-code {
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+  color: var(--party-yellow);
+}
+
+.brand-mark {
+  background: var(--party-yellow);
+  color: var(--party-ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--party-yellow-deep);
+}
+
+.dog-mark {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.skribbl-feed {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.skribbl-feed .is-correct {
+  color: var(--status-success);
+  font-weight: 600;
+}
+
+.chain-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.chain-items {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.chain-item.chain-text strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+.chain-item canvas,
+.reveal-canvas {
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.join-host {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 2px dashed var(--party-edge);
+}
+
+.join-host-screen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
