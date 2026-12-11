@@ -93,3 +93,7 @@ Fork of [AstralDrift/draw-party-game](https://github.com/AstralDrift/draw-party-
 - **Fake It** (default): draw a prompt, write fake answers, vote for the truth.
 - **Live Draw**: one player draws live, everyone else types guesses against the clock. Faster guesses score more.
 - **Draw Chain**: write a word, pass it on to be drawn, pass the drawing on to be described, and so on. At the end the host steps through each chain. Choose the *Whispers* style for long sentences.
+
+## Your own prompts
+
+The host can paste or import a list of prompts (one per line, or a JSON array) in the lobby. They stay in the room for that game, and the browser remembers the last list for one-tap reuse. Server owners can also offer packs from files, see `docs/deployment.md`.

@@ -165,6 +165,20 @@ export interface RoomSnapshot {
   modeSettings?: Record<string, ModeSettings>;
   /** Creator chose to run with a shared screen (hint only; any display may attach by code). */
   hostScreen?: boolean;
+  /** Where prompts come from: the built-in pack, the host's custom pack, or a server pack. */
+  promptSource?: PromptSourceInfo;
+}
+
+export interface PromptSourceInfo {
+  /** 'none' (built-in), 'custom', or 'server:<name>'. */
+  choice: string;
+  /** Also draw from the built-in pack. */
+  mix: boolean;
+  /** Entries in the host's custom pack (0 when none was sent). */
+  customCount: number;
+  /** Items dropped from the last custom pack (blank or duplicate). */
+  customDropped: number;
+  server: Array<{ id: string; name: string; count: number }>;
 }
 
 export type ClientMessage =
@@ -180,6 +194,8 @@ export type ClientMessage =
   | { type: 'submitVote'; turnToken: number; optionId: string }
   | { type: 'sendReaction'; emoji: ReactionEmoji }
   | { type: 'heartbeat' }
+  | { type: 'setCustomPack'; entries: string[] }
+  | { type: 'setPromptSource'; choice: string; mix: boolean }
   | { type: 'setMode'; modeId: ModeId }
   | { type: 'updateModeSettings'; modeId: ModeId; settings: ModeSettings }
   | { type: 'modeAction'; action: string; payload?: unknown }

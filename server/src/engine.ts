@@ -44,7 +44,9 @@ import type {
   ScoreEventKind,
   VotingOption
 } from '../../shared/protocol';
-import { promptPackPrompts } from './prompts';
+import { promptPackPrompts, SAFE_PROMPTS } from './prompts';
+import { PACK_MAX_ENTRIES, PACK_MIN_ENTRIES, cleanPack } from '../../shared/packs';
+import { getServerPack, listServerPacks } from './packs';
 import { DEFAULT_MODE_ID, MODES, defaultModeSettings, isModeId, modeMeta, normalizeModeSettings } from '../../shared/modes';
 import type { ModeId, ModeSettings } from '../../shared/protocol';
 import { getModeDefinition, modeAvailable } from './modes/registry';
@@ -169,6 +171,11 @@ export class Room {
   createdByPhone: boolean;
   /** Creator's choice: will a shared screen be used? Only changes lobby hints. */
   hostScreen: boolean;
+  customPack: string[] = [];
+  customPackDropped = 0;
+  /** 'none' (built-in), 'custom', or 'server:<name>'. */
+  promptChoice = 'none';
+  mixBuiltin = false;
 
   constructor(
     code: string,
@@ -474,6 +481,49 @@ export class Room {
   }
 
   /** What `viewerId` may see of the running mode (null outside a mode game). */
+  setCustomPack(raw: unknown, nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    if (this.phase !== 'lobby' && this.phase !== 'finalScores') {
+      throw new EngineError('invalid_phase', 'Prompts can only be changed in the lobby.');
+    }
+    const { entries, dropped } = cleanPack(raw);
+    if (entries.length < PACK_MIN_ENTRIES) {
+      throw new EngineError('pack_too_small', `A pack needs at least ${PACK_MIN_ENTRIES} different entries.`);
+    }
+    if (entries.length > PACK_MAX_ENTRIES) {
+      throw new EngineError('pack_too_large', `A pack can hold at most ${PACK_MAX_ENTRIES} entries.`);
+    }
+    this.customPack = entries;
+    this.customPackDropped = dropped;
+    this.promptChoice = 'custom';
+    return 'snapshot';
+  }
+
+  setPromptSource(choice: string, mix: boolean, nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    if (this.phase !== 'lobby' && this.phase !== 'finalScores') {
+      throw new EngineError('invalid_phase', 'Prompts can only be changed in the lobby.');
+    }
+    const known =
+      choice === 'none' || (choice === 'custom' && this.customPack.length > 0) || getServerPack(choice) !== undefined;
+    if (!known) {
+      throw new EngineError('invalid_prompt_pack', 'That prompt pack is not available.');
+    }
+    this.promptChoice = choice;
+    this.mixBuiltin = mix;
+    return 'snapshot';
+  }
+
+  /** Prompts for this room: the chosen custom or server pack, plus `builtin` when mixed in. */
+  promptPool(builtin: readonly string[]): readonly string[] {
+    const chosen =
+      this.promptChoice === 'custom' ? this.customPack : getServerPack(this.promptChoice)?.entries ?? null;
+    if (!chosen || chosen.length === 0) return builtin;
+    if (!this.mixBuiltin) return chosen;
+    const seen = new Set(chosen.map((entry) => entry.toLocaleLowerCase()));
+    return [...chosen, ...builtin.filter((entry) => !seen.has(entry.toLocaleLowerCase()))];
+  }
+
   modeView(viewerId: string | null, role: 'display' | 'player'): unknown {
     return this.game ? this.game.view(viewerId, role) : null;
   }
@@ -516,6 +566,7 @@ export class Room {
       activePlayers: () => this.activePlayers().map((p) => ({ id: p.id, name: p.name })),
       player: (id) => this.players.get(id),
       isHost: (id) => this.hostPlayerId === id,
+      prompts: () => this.promptPool(SAFE_PROMPTS),
       addScore: (id, points) => {
         const player = this.players.get(id);
         if (player) player.score += points;
@@ -549,8 +600,9 @@ export class Room {
       player.hasPlayed = true;
     }
     this.turnBase = this.turnToken + 1;
-    this.game = definition.create(this.modeHost(), this.settingsForMode(this.modeId));
-    this.game.start(nowMs);
+    const game = definition.create(this.modeHost(), this.settingsForMode(this.modeId));
+    game.start(nowMs); // may refuse (for example a pack that is too small) before anything changes
+    this.game = game;
     this.phase = 'inGame';
     this.syncFromGame(nowMs);
   }
@@ -878,7 +930,14 @@ export class Room {
       modeId: this.modeId,
       modeView: null,
       modeSettings: this.allModeSettings(),
-      hostScreen: this.hostScreen
+      hostScreen: this.hostScreen,
+      promptSource: {
+        choice: this.promptChoice,
+        mix: this.mixBuiltin,
+        customCount: this.customPack.length,
+        customDropped: this.customPackDropped,
+        server: listServerPacks().map((pack) => ({ id: pack.id, name: pack.name, count: pack.entries.length }))
+      }
     };
   }
 
@@ -923,7 +982,8 @@ export class Room {
     }
 
     const nextMode = requestedMode ?? this.gameMode;
-    const promptPack = promptPackPrompts(this.settings.promptPackId);
+    const builtinPack = promptPackPrompts(this.settings.promptPackId);
+    const promptPack = builtinPack ? this.promptPool(builtinPack) : undefined;
     if (!promptPack) {
       throw new EngineError('invalid_prompt_pack', 'That prompt pack is not available.');
     }

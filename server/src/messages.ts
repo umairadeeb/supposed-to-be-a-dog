@@ -38,6 +38,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('sendReaction'), emoji: z.string() }),
   z.object({ type: z.literal('heartbeat') }),
   z.object({ type: z.literal('setMode'), modeId: z.string() }),
+  z.object({ type: z.literal('setCustomPack'), entries: z.array(z.string().max(400)).max(2000) }),
+  z.object({ type: z.literal('setPromptSource'), choice: z.string().max(80), mix: z.boolean() }),
   z.object({
     type: z.literal('updateModeSettings'),
     modeId: z.string(),

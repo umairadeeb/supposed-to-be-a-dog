@@ -11,6 +11,8 @@ export interface ModeHost {
   /** True when this player is the room host (steps the reveal on phones). */
   isHost(id: string): boolean;
   rng: typeof rng;
+  /** The prompts this room draws from (built-in, custom or server pack), in no particular order. */
+  prompts(): readonly string[];
 }
 
 export interface ModeGame {

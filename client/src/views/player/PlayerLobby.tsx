@@ -10,6 +10,7 @@ import { Field, TextInput } from '../../components/ui/Field';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { PlayerAvatar } from '../../components/ui/PlayerAvatar';
 import { ModePicker } from '../../components/ui/ModePicker';
+import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
 import { Shell } from '../../components/ui/Shell';
 import { SpectatorBanner } from '../../components/ui/SpectatorBanner';
@@ -161,6 +162,7 @@ export function PlayerLobby(): React.JSX.Element {
           </details>
         </GlassPanel>
         {isHost ? <ModePicker snapshot={snapshot} send={send} /> : null}
+        {isHost ? <PromptPackPanel snapshot={snapshot} send={send} /> : null}
         {isHost && (snapshot.modeId ?? 'drawful') === 'drawful' ? (
           <RoomSettingsPanel settings={snapshot.settings} onSave={updateSettings} />
         ) : null}

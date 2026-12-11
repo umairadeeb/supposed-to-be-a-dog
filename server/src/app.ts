@@ -1,4 +1,5 @@
 import { registerBuiltinModes } from './modes/index';
+import { loadServerPacks, setServerPacks } from './packs';
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -252,6 +253,7 @@ export interface App {
 
 export function createApp(options: AppOptions): App {
   registerBuiltinModes();
+  setServerPacks(loadServerPacks((options.env ?? process.env).SUPPOSED_DOG_PACKS_DIR));
   const state = new AppState(options.now ?? Date.now);
   const handler = createRequestHandler(options.staticDir, options.env);
   const server = createServer((req, res) => {
@@ -494,6 +496,14 @@ function handleClientMessage(state: AppState, session: SessionKey, message: Clie
     case 'startGame':
       return controllerAction(state, session, 'Only the TV display or the host phone can advance the game.', (room) =>
         room.handleStartOrAdvance(state.now())
+      );
+    case 'setCustomPack':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change prompts.', (room) =>
+        room.setCustomPack(message.entries, state.now())
+      );
+    case 'setPromptSource':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change prompts.', (room) =>
+        room.setPromptSource(message.choice, message.mix, state.now())
       );
     case 'setMode':
       return controllerAction(state, session, 'Only the TV display or the host phone can change the game mode.', (room) =>

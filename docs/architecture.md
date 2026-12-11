@@ -148,3 +148,7 @@ A phone can create a room (`createRoom` with `hostScreen`). It becomes host and 
 ## Live Draw mode (skribbl-style)
 
 `server/src/modes/skribbl.ts`. Each player is the artist once per round. A turn has three stages: the artist picks one of three words (15 s, random pick on timeout), drawing with a deadline, and a six-second summary. Strokes are relayed with the `modeStream` server message (not part of any snapshot): the artist sends `stroke` batches (at most 64 points, 20 batches a second, 6000 points and 300 strokes a turn, coordinates inside 1024x768) and `clear`; the server keeps the turn's stroke log, numbers every change with `seq`, and answers a `sync` action (any viewer, including the TV) with the whole log. Guesses are normalised (accents, case, spacing, punctuation); a correct guess is shown to others only as "got it"; near misses (one letter off, words of 5+ letters) are private. Hint letters appear at 40% and 70% of the time, never more than half. Scoring constants and formulas are at the top of the file. The artist is skipped if offline at turn start and the turn ends after a 10 second absence. Strokes show on guessers' screens when the artist lifts the pen, not mid-stroke.
+
+## Prompt packs
+
+`Room.promptPool(builtin)` returns the room's prompts: the chosen custom or server pack, plus the built-in list when mixed in. Drawful uses it for its prompt draw, and every other mode reads `ModeHost.prompts()`. Validation is in `shared/packs.ts`; server packs load in `server/src/packs.ts`.

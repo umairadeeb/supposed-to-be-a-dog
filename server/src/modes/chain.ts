@@ -2,7 +2,6 @@ import type { DrawingDoc, Role, ScoreEntry } from '../../../shared/protocol';
 import type { ModeSettings } from '../../../shared/modes';
 import { sanitizeText } from '../../../shared/text';
 import { EngineError, validateDrawing, type EngineEvent } from '../engine';
-import { SAFE_PROMPTS } from '../prompts';
 import type { ModeDefinition, ModeGame, ModeHost } from './types';
 import { RevealCursor } from './reveal';
 
@@ -64,7 +63,8 @@ export class ChainGame implements ModeGame {
     this.totalRounds = Math.min(this.steps, n);
     if (PRESETS[this.preset].suggest) {
       for (const id of this.ids) {
-        this.suggestions.set(id, SAFE_PROMPTS[Math.floor(this.host.rng.random() * SAFE_PROMPTS.length)]);
+        const pool = this.host.prompts();
+        this.suggestions.set(id, pool[Math.floor(this.host.rng.random() * pool.length)]);
       }
     }
     this.beginStep(0, nowMs);

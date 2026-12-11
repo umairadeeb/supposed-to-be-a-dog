@@ -148,3 +148,12 @@ Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` w
 | `sync` | none | anyone watching; asks for the stroke log |
 
 Server `modeStream` messages carry `{ kind: 'batch', seq, id, color, size, points }`, `{ kind: 'clear', seq }` or `{ kind: 'sync', seq, strokes }`. A client that sees a gap in `seq` sends `sync`.
+
+### Prompt packs
+
+| Message | Who | Effect |
+|---|---|---|
+| `setCustomPack { entries }` | host, lobby | Cleans the list (trim, 60 characters, no blanks or case-insensitive repeats), needs 10 to 500 entries, selects it |
+| `setPromptSource { choice, mix }` | host, lobby | `choice` is `none`, `custom` or `server:<name>`; `mix` also uses the built-in prompts |
+
+The snapshot carries `promptSource` (choice, mix, custom count and dropped count, server packs). A custom pack lives in the room and is deleted with it; the host's browser keeps a copy under `supposed-dog-custom-pack`. Start is refused with `pack_too_small` when a mode cannot use the pack (Live Draw needs three entries of 3 to 30 characters).

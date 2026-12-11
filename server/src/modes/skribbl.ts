@@ -3,7 +3,6 @@ import type { DrawingDoc, Role, ScoreEntry } from '../../../shared/protocol';
 import type { ModeSettings } from '../../../shared/modes';
 import { sanitizeText } from '../../../shared/text';
 import { EngineError, type EngineEvent } from '../engine';
-import { SAFE_PROMPTS } from '../prompts';
 import { shuffle } from '../rng';
 import type { ModeDefinition, ModeGame, ModeHost } from './types';
 
@@ -105,7 +104,11 @@ export class SkribblGame implements ModeGame {
     this.drawMs = Number(settings.drawSeconds) * 1000;
     this.hints = settings.hints !== false;
     this.totalRounds = this.rounds;
-    this.pool = shuffle(SAFE_PROMPTS.filter((w) => w.length >= 3 && w.length <= 30));
+    this.pool = this.usableWords();
+  }
+
+  private usableWords(): string[] {
+    return shuffle(this.host.prompts().filter((w) => w.length >= 3 && w.length <= 30));
   }
 
   participants(): string[] {
@@ -113,6 +116,9 @@ export class SkribblGame implements ModeGame {
   }
 
   start(nowMs: number): void {
+    if (this.pool.length < WORD_CHOICES) {
+      throw new EngineError('pack_too_small', 'This prompt pack has too few short entries for this game.');
+    }
     this.ids = this.host.activePlayers().map((p) => p.id);
     this.turns = this.rounds * this.ids.length;
     this.nextTurn(nowMs);
@@ -269,7 +275,7 @@ export class SkribblGame implements ModeGame {
     const artistId = this.ids[this.turnNumber % this.ids.length];
     const words: string[] = [];
     while (words.length < WORD_CHOICES) {
-      if (this.pool.length === 0) this.pool = shuffle(SAFE_PROMPTS.filter((w) => w.length >= 3 && w.length <= 30));
+      if (this.pool.length === 0) this.pool = this.usableWords();
       words.push(this.pool.pop() as string);
     }
     this.turn = {

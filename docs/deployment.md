@@ -85,3 +85,7 @@ SERVER_PID=$! node scripts/soak/soak.mjs ws://127.0.0.1:3198/ws 5 8
 ```
 
 Measured on a laptop (Node 26, macOS), 5 rooms of 8 bots each, one full round with dense drawings (40 strokes of 150 points per player): 74 s wall time, **peak RSS about 260 MB**, **about 3.4 s CPU** in total. Treat the RSS as an upper bound: V8 does not collect garbage eagerly when memory is free. If the host is tight on memory, cap the heap with `NODE_OPTIONS=--max-old-space-size=128`.
+
+## Server prompt packs (optional)
+
+Note for the deployment repository. Set `SUPPOSED_DOG_PACKS_DIR` to a directory of `.txt` files (one prompt per line) or `.json` files (an array of strings). The server reads direct children at start, up to 50 files of at most 32 KB each, with at least 10 entries and 60 characters per entry; symlinks, folders and other extensions are skipped, and problems are logged by file name only. Each pack appears to hosts as `server:<file name>`. Edit the file and restart to change a pack. Unset means no change. Example read-only mount: `-v /srv/dog-packs:/packs:ro -e SUPPOSED_DOG_PACKS_DIR=/packs`.
