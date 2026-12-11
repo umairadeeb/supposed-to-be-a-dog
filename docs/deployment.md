@@ -72,3 +72,14 @@ E2E_BASE_URL=https://<your-service> npm run e2e
 ```
 
 GitHub Actions runs formatting, clippy, Rust tests, client typecheck/Vitest/build, and Playwright on pull requests and pushes to `main`.
+
+## Load check (TypeScript server)
+
+`scripts/soak/soak.mjs` plays full games with bots against a running server:
+
+```bash
+cd server-ts && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
+SERVER_PID=$! node scripts/soak/soak.mjs ws://127.0.0.1:3198/ws 5 8
+```
+
+Measured on a laptop (Node 26, macOS), 5 rooms of 8 bots each, one full round with dense drawings (40 strokes of 150 points per player): 74 s wall time, **peak RSS about 260 MB**, **about 3.4 s CPU** in total. Treat the RSS as an upper bound: V8 does not collect garbage eagerly when memory is free. If the host is tight on memory, cap the heap with `NODE_OPTIONS=--max-old-space-size=128`.

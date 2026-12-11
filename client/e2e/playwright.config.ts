@@ -48,7 +48,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `npm run build && SUPPOSED_DOG_BIND=127.0.0.1:${port} SUPPOSED_DOG_STATIC_DIR=dist cargo run --manifest-path ../server/Cargo.toml`,
+        command: `npm run build && npm --prefix ../server-ts ci --no-audit --no-fund && npm --prefix ../server-ts run build && SUPPOSED_DOG_BIND=127.0.0.1:${port} SUPPOSED_DOG_STATIC_DIR=dist node ../server-ts/dist/server.mjs`,
         cwd: clientDir,
         url: `${baseURL}/api/health`,
         reuseExistingServer: !process.env.CI,
