@@ -7,7 +7,7 @@ cd "$root"
 npm run build
 
 if command -v lsof >/dev/null 2>&1 && lsof -i :3000 -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "Port 3000 is already in use. Stop the other Draw Party server first." >&2
+  echo "Port 3000 is already in use. Stop the other It's Supposed to Be a Dog server first." >&2
   exit 1
 fi
 
@@ -22,7 +22,7 @@ if command -v ipconfig >/dev/null 2>&1; then
 fi
 
 echo ""
-echo "Draw Party living-room playtest"
+echo "It's Supposed to Be a Dog living-room playtest"
 echo "Run npm run e2e:couch-loop first if you have not already."
 echo ""
 if ((${#lan_ips[@]} > 0)); then
@@ -36,7 +36,7 @@ else
 fi
 echo "Phones scan the TV QR or type the room code at the can't-scan URL."
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  echo "If phones cannot connect, allow draw-party-server through macOS Firewall (System Settings → Network → Firewall)."
+  echo "If phones cannot connect, allow supposed-dog-server through macOS Firewall (System Settings → Network → Firewall)."
 fi
 echo ""
 echo "Loud-room manual checklist (TV + 3+ real phones):"
@@ -49,5 +49,5 @@ echo "  Drop   · Airplane mode mid-draw/guess/vote/reveal; reconnect banner ove
 echo "  Rematch· Host phone Play Again resets scores for round 2"
 echo ""
 
-exec env DRAW_PARTY_BIND=0.0.0.0:3000 DRAW_PARTY_STATIC_DIR=client/dist \
+exec env SUPPOSED_DOG_BIND=0.0.0.0:3000 SUPPOSED_DOG_STATIC_DIR=client/dist \
   cargo run --manifest-path server/Cargo.toml

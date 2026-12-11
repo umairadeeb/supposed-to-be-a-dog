@@ -1,4 +1,4 @@
-use draw_party_server::protocol::{Role, ServerMessage};
+use supposed_dog_server::protocol::{Role, ServerMessage};
 use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 

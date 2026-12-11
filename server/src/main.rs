@@ -14,7 +14,7 @@ use axum::{
 };
 mod session;
 
-use draw_party_server::{
+use supposed_dog_server::{
     engine::{generate_room_code, EngineError, EngineEvent, Room},
     protocol::{ClientMessage, GamePhase, Role, RoomSettings, RoomSnapshot, ServerMessage},
 };
@@ -133,22 +133,32 @@ struct HealthResponse {
     environment_name: Option<String>,
 }
 
+/// Reads `name`, falling back to the pre-rename `legacy` variable.
+/// Remove the fallback once deployments set the new names.
+fn env_with_legacy(name: &str, legacy: &str) -> Option<String> {
+    pick_env(std::env::var(name).ok(), std::env::var(legacy).ok())
+}
+
+fn pick_env(new: Option<String>, legacy: Option<String>) -> Option<String> {
+    new.or(legacy)
+}
+
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "draw_party_server=info,tower_http=info".into()),
+                .unwrap_or_else(|_| "supposed_dog_server=info,tower_http=info".into()),
         )
         .init();
 
-    let bind_addr: SocketAddr = std::env::var("DRAW_PARTY_BIND")
-        .unwrap_or_else(|_| "127.0.0.1:3000".to_string())
+    let bind_addr: SocketAddr = env_with_legacy("SUPPOSED_DOG_BIND", "DRAW_PARTY_BIND")
+        .unwrap_or_else(|| "127.0.0.1:3000".to_string())
         .parse()
-        .expect("DRAW_PARTY_BIND must be a socket address");
-    let static_dir = std::env::var("DRAW_PARTY_STATIC_DIR")
+        .expect("SUPPOSED_DOG_BIND must be a socket address");
+    let static_dir = env_with_legacy("SUPPOSED_DOG_STATIC_DIR", "DRAW_PARTY_STATIC_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("client/dist"));
+        .unwrap_or_else(|| PathBuf::from("client/dist"));
 
     let state = AppState {
         inner: Arc::new(Mutex::new(AppInner::default())),
@@ -169,7 +179,7 @@ async fn main() {
     let listener = TcpListener::bind(bind_addr)
         .await
         .expect("failed to bind server socket");
-    info!("draw-party-server listening on http://{bind_addr}");
+    info!("supposed-dog-server listening on http://{bind_addr}");
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
@@ -208,7 +218,7 @@ async fn health() -> Json<HealthResponse> {
 fn build_health_response(get_env: impl Fn(&str) -> Option<String>) -> HealthResponse {
     HealthResponse {
         ok: true,
-        service: "draw-party-server",
+        service: "supposed-dog-server",
         version: env!("CARGO_PKG_VERSION"),
         git_sha: first_env(&get_env, &["RAILWAY_GIT_COMMIT_SHA", "GIT_SHA"]),
         git_branch: first_env(&get_env, &["RAILWAY_GIT_BRANCH", "GIT_BRANCH"]),
@@ -810,7 +820,7 @@ async fn submit_drawing(
     state: &AppState,
     session: &SessionKey,
     turn_token: u64,
-    drawing: draw_party_server::protocol::DrawingDoc,
+    drawing: supposed_dog_server::protocol::DrawingDoc,
 ) {
     mutate_current_room(state, session, |room| {
         room.submit_drawing(session.client_id(), turn_token, drawing, now_ms())
@@ -1146,6 +1156,14 @@ fn now_ms() -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pick_env_prefers_new_then_legacy() {
+        let v = |x: &str| Some(x.to_string());
+        assert_eq!(super::pick_env(v("new"), v("old")), v("new"));
+        assert_eq!(super::pick_env(None, v("old")), v("old"));
+        assert_eq!(super::pick_env(None, None), None);
+    }
+
     use super::*;
     use futures_util::{SinkExt, StreamExt};
     use serde_json::{json, Value};
@@ -1501,7 +1519,7 @@ mod tests {
         assert_eq!(value.get("ok").and_then(Value::as_bool), Some(true));
         assert_eq!(
             value.get("service").and_then(Value::as_str),
-            Some("draw-party-server")
+            Some("supposed-dog-server")
         );
         assert!(value.get("gitSha").is_none());
         assert!(value.get("deploymentId").is_none());

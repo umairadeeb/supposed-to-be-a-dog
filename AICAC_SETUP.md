@@ -1,4 +1,4 @@
-# AICaC Setup for Draw Party
+# AICaC Setup for It's Supposed to Be a Dog
 
 This repository uses **AI Context as Code (AICaC) v2.0** for structured, selective context loading by AI assistants.
 

@@ -1,10 +1,10 @@
 # Security Policy
 
-Draw Party v1 is an ephemeral party game: no user accounts, no database, and no persistent room history. Rooms live in server memory and expire after participants disconnect and the room TTL passes.
+It's Supposed to Be a Dog v1 is an ephemeral party game: no user accounts, no database, and no persistent room history. Rooms live in server memory and expire after participants disconnect and the room TTL passes.
 
 ## Reporting a vulnerability
 
-Please report security issues through [GitHub Security Advisories](https://github.com/AstralDrift/draw-party-game/security/advisories/new) for this repository when available. Do not open a public issue for exploitable vulnerabilities.
+Please report security issues through [GitHub Security Advisories](https://github.com/umairadeeb/supposed-to-be-a-dog/security/advisories/new) for this repository when available. Do not open a public issue for exploitable vulnerabilities.
 
 Include:
 

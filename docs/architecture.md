@@ -1,6 +1,6 @@
 # Architecture
 
-Draw Party is a TV display + phone controllers party game. The Rust server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
+It's Supposed to Be a Dog is a TV display + phone controllers party game. The Rust server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
 
 See also: [protocol.md](protocol.md) for the wire contract.
 
@@ -104,7 +104,7 @@ Prompt keys remain used across Play Again so consecutive games do not immediatel
 
 The engine accumulates only per-player award counters from accepted score events: bluff points, correct answers, and correct votes attracted as artist. Final Scores exposes positive leaders, including ties and retired players on the game's scoreboard. Shared fakes count their existing split points. A fresh game clears counters; between-round retries retain them. Awards never add points and Practice earns none.
 
-Display audio uses locally authored Web Audio arrangements and short effects. Browser-local `draw-party-audio` stores off/effects/full; the old sound preference maps to effects. Phones never play music. Audio starts after a gesture, stops on mute/disconnect/hidden tabs, and resumes the current scene without queuing old effects. It has no game authority or network dependency.
+Display audio uses locally authored Web Audio arrangements and short effects. Browser-local `supposed-dog-audio` stores off/effects/full; the old sound preference maps to effects. Phones never play music. Audio starts after a gesture, stops on mute/disconnect/hidden tabs, and resumes the current scene without queuing old effects. It has no game authority or network dependency.
 
 ## Key source map
 

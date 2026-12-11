@@ -1,5 +1,5 @@
 version: '2.0'
-summary: Common dev/test/deploy workflows for Draw Party. Server dev on :3000, client dev proxies to it. E2E builds client + runs Playwright.
+summary: Common dev/test/deploy workflows for It's Supposed to Be a Dog. Server dev on :3000, client dev proxies to it. E2E builds client + runs Playwright.
 workflows:
   local_dev:
     description: Run local development servers (server + client)
@@ -73,7 +73,7 @@ workflows:
     touches_components:
       - server_engine
   deploy_production:
-    description: Deploy to Railway production
+    description: Deploy to production
     steps:
       - action: install_deps
         command: npm --prefix client ci
@@ -82,13 +82,13 @@ workflows:
       - action: build_server
         command: cargo build --manifest-path server/Cargo.toml --release
       - action: run_server
-        command: DRAW_PARTY_STATIC_DIR=client/dist ./target/release/draw-party-server
+        command: SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
         note: Server serves static client from client/dist
       - action: verify_health
-        command: curl https://drawparty.up.railway.app/api/health
+        command: curl https://<your-host>/api/health
         note: Check commit SHA matches deployed version
       - action: verify_e2e
-        command: E2E_BASE_URL=https://drawparty.up.railway.app npm run e2e
+        command: E2E_BASE_URL=https://<your-host> npm run e2e
         note: Optional full smoke test against live deploy
     touches_components:
       - server_main

@@ -13,10 +13,10 @@ function browserStorage(): StorageLike | null {
 }
 
 function hostTokenKey(roomCode: string): string {
-  return `draw-party-host-token-${roomCode}`;
+  return `supposed-dog-host-token-${roomCode}`;
 }
 
-const ACTIVE_HOST_ROOM_KEY = 'draw-party-active-host-room';
+const ACTIVE_HOST_ROOM_KEY = 'supposed-dog-active-host-room';
 
 /** Keeps the current display's recovery credential usable when persistence is blocked. */
 export class HostTokenCache {

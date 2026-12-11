@@ -2,7 +2,7 @@ import { playerNeedsAction } from './controller';
 import { cloneValidDrawing } from './drawing';
 import type { DrawingDoc, RoomSnapshot } from './protocol';
 
-export const TURN_DRAFT_STORAGE_KEY = 'draw-party-turn-draft';
+export const TURN_DRAFT_STORAGE_KEY = 'supposed-dog-turn-draft';
 export const TURN_DRAFT_VERSION = 1;
 export const TURN_DRAFT_TTL_MS = 5 * 60 * 1000;
 export const MAX_TURN_DRAFT_BYTES = 1024 * 1024;

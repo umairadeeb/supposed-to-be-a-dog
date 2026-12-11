@@ -1,4 +1,4 @@
-# Draw Party
+# It's Supposed to Be a Dog
 
 Open-source Drawful-style party drawing for a TV and phones.
 
@@ -56,22 +56,22 @@ npm run test   # or follow the contributing matrix for a narrower PR
 
 ## Deployment
 
-The Rust server serves the built client from `client/dist`. Env vars, Docker, Railway health metadata, and PWA cache rules: [docs/deployment.md](docs/deployment.md).
+The Rust server serves the built client from `client/dist`. Env vars, Docker, deploy health metadata, and PWA cache rules: [docs/deployment.md](docs/deployment.md).
 
 ```bash
 npm --prefix client ci
 npm --prefix client run build
 cargo build --manifest-path server/Cargo.toml --release
-DRAW_PARTY_STATIC_DIR=client/dist ./target/release/draw-party-server
+SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
 ```
 
 `GET /api/health` returns server status plus deploy metadata when the host provides it. `GET /` opens the TV display. `GET /join/:roomCode` opens the phone join flow.
 
-For Railway release verification:
+To verify a deployed instance:
 
 ```bash
-curl https://drawparty.up.railway.app/api/health
-E2E_BASE_URL=https://drawparty.up.railway.app npm run e2e
+curl https://<your-host>/api/health
+E2E_BASE_URL=https://<your-host> npm run e2e
 ```
 
 GitHub Actions runs Rust formatting, clippy, Rust tests, client typecheck, Vitest, client build, and Playwright on pull requests and pushes to `main`.
@@ -79,3 +79,7 @@ GitHub Actions runs Rust formatting, clippy, Rust tests, client typecheck, Vites
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Origin
+
+Fork of [AstralDrift/draw-party-game](https://github.com/AstralDrift/draw-party-game) at commit `694bcd0`, under the MIT license. The upstream `LICENSE` and copyright line are kept unchanged.

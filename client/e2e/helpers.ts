@@ -15,7 +15,7 @@ type SubmissionHarnessMode = 'defer' | 'drop';
 
 export function makeAppUrl(baseURL: string | undefined): (path: string) => string {
   if (!baseURL) {
-    throw new Error('Playwright baseURL is required for Draw Party e2e tests.');
+    throw new Error("Playwright baseURL is required for It's Supposed to Be a Dog e2e tests.");
   }
   return (path: string) => new URL(path, baseURL).toString();
 }
@@ -441,7 +441,7 @@ export async function installSubmissionHarness(context: BrowserContext): Promise
         if (frame) nativeSend.call(frame.socket, frame.data);
       }
     };
-    Object.defineProperty(window, '__drawPartySubmissionHarness', {
+    Object.defineProperty(window, '__supposedDogSubmissionHarness', {
       configurable: false,
       value: harness
     });
@@ -479,9 +479,9 @@ export async function configureSubmissionHarness(
     ({ messageType, nextMode }) => {
       const harness = (
         window as typeof window & {
-          __drawPartySubmissionHarness: { configure: (type: string, mode: SubmissionHarnessMode) => void };
+          __supposedDogSubmissionHarness: { configure: (type: string, mode: SubmissionHarnessMode) => void };
         }
-      ).__drawPartySubmissionHarness;
+      ).__supposedDogSubmissionHarness;
       harness.configure(messageType, nextMode);
     },
     { messageType: type, nextMode: mode }
@@ -491,16 +491,16 @@ export async function configureSubmissionHarness(
 export async function releaseDeferredSubmission(page: Page): Promise<void> {
   await page.evaluate(() => {
     (
-      window as typeof window & { __drawPartySubmissionHarness: { release: () => void } }
-    ).__drawPartySubmissionHarness.release();
+      window as typeof window & { __supposedDogSubmissionHarness: { release: () => void } }
+    ).__supposedDogSubmissionHarness.release();
   });
 }
 
 export async function submissionSendCount(page: Page, type: SubmissionMessageType): Promise<number> {
   return page.evaluate((messageType) => {
     const harness = (
-      window as typeof window & { __drawPartySubmissionHarness: { counts: Record<string, number> } }
-    ).__drawPartySubmissionHarness;
+      window as typeof window & { __supposedDogSubmissionHarness: { counts: Record<string, number> } }
+    ).__supposedDogSubmissionHarness;
     return harness.counts[messageType] ?? 0;
   }, type);
 }

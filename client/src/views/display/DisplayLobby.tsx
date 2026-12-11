@@ -33,7 +33,7 @@ export function DisplayLobby(): React.JSX.Element {
           <span className="brand-mark">
             <LucideIcon icon={PencilLine} className="brand-icon" />
           </span>
-          <span className="tv-wordmark">Draw Party</span>
+          <span className="tv-wordmark">It's Supposed to Be a Dog</span>
         </div>
         <div className="room-intro">
           <div className="room-hero-copy">

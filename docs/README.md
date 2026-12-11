@@ -1,4 +1,4 @@
-# Draw Party Docs
+# It's Supposed to Be a Dog Docs
 
 Progressive documentation for humans and AI agents. Start at the root, then open only the deep dive you need.
 
@@ -18,7 +18,7 @@ Progressive documentation for humans and AI agents. Start at the root, then open
 | [protocol.md](protocol.md) | Constants, WebSocket messages, dual Rust/TS update rule |
 | [client-ui.md](client-ui.md) | React client tree, phase screens, non-negotiables |
 | [design.md](design.md) | Glass design system (tokens, type, motion, components) |
-| [deployment.md](deployment.md) | Env vars, Docker, Railway, PWA/cache, health smoke |
+| [deployment.md](deployment.md) | Env vars, Docker, PWA/cache, health smoke |
 | [contributing.md](contributing.md) | Prerequisites, scripts, validation matrix, PR expectations |
 
 ## Source of truth

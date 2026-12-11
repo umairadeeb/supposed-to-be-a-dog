@@ -200,9 +200,9 @@ describe('player join recovery', () => {
     resetServerClock();
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem('draw-party-client-id', 'client-id');
-    localStorage.setItem('draw-party-session-token', 'session-token');
-    localStorage.setItem('draw-party-name', 'Ada');
+    localStorage.setItem('supposed-dog-client-id', 'client-id');
+    localStorage.setItem('supposed-dog-session-token', 'session-token');
+    localStorage.setItem('supposed-dog-name', 'Ada');
     window.name = '';
     window.history.replaceState(null, '', '/join/ABCD');
     harness.socketCallbacks.length = 0;
@@ -279,8 +279,8 @@ describe('player join recovery', () => {
     expect(game.errorMessage).toContain(code === 'session_in_use' ? 'Close that tab' : 'Use the original device');
     expect(harness.sockets).toHaveLength(1);
     expect(harness.sockets[0].close).toHaveBeenCalledOnce();
-    expect(localStorage.getItem('draw-party-client-id')).toBe('client-id');
-    expect(localStorage.getItem('draw-party-session-token')).toBe('session-token');
+    expect(localStorage.getItem('supposed-dog-client-id')).toBe('client-id');
+    expect(localStorage.getItem('supposed-dog-session-token')).toBe('session-token');
 
     act(() => game.joinRoom('EFGH', 'Ada'));
     const retry = currentSocket();

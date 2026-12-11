@@ -6,8 +6,9 @@ The Rust server serves the built client from `client/dist`. Static-only hosting 
 
 | Variable | Purpose | Default / notes |
 |----------|---------|-----------------|
-| `DRAW_PARTY_BIND` | Listen address | `127.0.0.1:3000` locally; Docker sets `0.0.0.0:3000` |
-| `DRAW_PARTY_STATIC_DIR` | Built client directory | `client/dist` (Docker: `/app/client/dist`) |
+| `SUPPOSED_DOG_BIND` | Listen address | `127.0.0.1:3000` locally; Docker sets `0.0.0.0:3000` |
+| `SUPPOSED_DOG_STATIC_DIR` | Built client directory | `client/dist` (Docker: `/app/client/dist`) |
+| `DRAW_PARTY_BIND`, `DRAW_PARTY_STATIC_DIR` | Legacy names, read only when the matching `SUPPOSED_DOG_*` variable is unset | Remove once deployments use the new names |
 | `RAILWAY_GIT_COMMIT_SHA` / `GIT_SHA` | Health `gitSha` | Optional |
 | `RAILWAY_GIT_BRANCH` / `GIT_BRANCH` | Health `gitBranch` | Optional |
 | `RAILWAY_DEPLOYMENT_ID` / `DEPLOYMENT_ID` | Health `deploymentId` | Optional |
@@ -26,7 +27,7 @@ E2E helpers (client scripts, not the game server):
 npm --prefix client ci
 npm --prefix client run build
 cargo build --manifest-path server/Cargo.toml --release
-DRAW_PARTY_STATIC_DIR=client/dist ./target/release/draw-party-server
+SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
 ```
 
 Open `http://localhost:3000` for the TV display. Phones use the QR/code or `/join/:roomCode`.
@@ -35,8 +36,8 @@ Open `http://localhost:3000` for the TV display. Phones use the QR/code or `/joi
 
 Root `Dockerfile` builds the client (Node 22), builds the release server (Rust), and runs with:
 
-- `DRAW_PARTY_STATIC_DIR=/app/client/dist`
-- `DRAW_PARTY_BIND=0.0.0.0:3000`
+- `SUPPOSED_DOG_STATIC_DIR=/app/client/dist`
+- `SUPPOSED_DOG_BIND=0.0.0.0:3000`
 - port `3000` exposed
 
 ## HTTP routes
@@ -61,7 +62,7 @@ The service worker may cache the app shell and built assets. It must keep live g
 - do not cache `/api/*`
 - do not cache `/ws`
 
-## Railway smoke
+## Deployment smoke
 
 Confirm the deployed commit, then optionally run e2e against the public URL:
 

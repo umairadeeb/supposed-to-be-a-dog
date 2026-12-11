@@ -1,4 +1,4 @@
-# Draw Party Agent Context
+# It's Supposed to Be a Dog Agent Context
 
 This project uses **AI Context as Code (AICaC) v2.0** — structured YAML in `.ai/` validated against JSON Schemas.
 
@@ -26,7 +26,7 @@ Each `.ai/*.yaml` file has a top-level `summary:` field — read that first to c
 
 ## Quick reference
 
-- **Project**: Draw Party — Open-source Drawful-style party game
+- **Project**: It's Supposed to Be a Dog — Open-source Drawful-style party game
 - **Stack**: Rust (server) + Vite/React/TypeScript (client)
 - **Entry**: `server/src/main.rs` (server), `client/src/main.tsx` (client)
 - **Docs**: See [`docs/`](docs/README.md) for deep dives (architecture, protocol, design, deployment, contributing)
