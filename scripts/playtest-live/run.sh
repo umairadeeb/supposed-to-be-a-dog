@@ -4,10 +4,10 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
-url="${PLAYTEST_URL:-https://drawparty.up.railway.app}"
+url="${PLAYTEST_URL:?set PLAYTEST_URL to the server to test}"
 url="${url%/}"
 
-echo "Draw Party live playtest"
+echo "It's Supposed to Be a Dog live playtest"
 echo "Target: ${url}"
 echo ""
 

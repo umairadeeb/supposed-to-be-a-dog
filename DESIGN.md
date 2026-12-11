@@ -1,10 +1,10 @@
-# Draw Party Historical Design Reference
+# It's Supposed to Be a Dog Historical Design Reference
 
 > **Historical reference only.** The implementation-binding design contract is [`docs/design.md`](docs/design.md). When the two documents differ, `docs/design.md` wins; add or change product design rules there, not here.
 
 ## 1. Atmosphere & Identity
 
-Draw Party feels like a playful object made from darkened glass: calm enough to read across a living room, lively enough to signal that a game is underway, and immediate enough to operate from a phone in a loud room. The signature is **party glass**—deep optical surfaces with bright edge light, a restrained blue action color, and slow ambient illumination that makes the interface feel physical without competing with drawings or game instructions.
+It's Supposed to Be a Dog feels like a playful object made from darkened glass: calm enough to read across a living room, lively enough to signal that a game is underway, and immediate enough to operate from a phone in a loud room. The signature is **party glass**—deep optical surfaces with bright edge light, a restrained blue action color, and slow ambient illumination that makes the interface feel physical without competing with drawings or game instructions.
 
 ## 2. Color
 

@@ -23,7 +23,7 @@ test('four phones complete two rounds, reach the podium, and rematch in the same
     contexts.push(tvContext);
     await tvContext.addInitScript(() => {
       const NativeWebSocket = window.WebSocket;
-      Object.defineProperty(window, '__drawPartyLatestSnapshot', { configurable: true, value: null, writable: true });
+      Object.defineProperty(window, '__supposedDogLatestSnapshot', { configurable: true, value: null, writable: true });
       window.WebSocket = new Proxy(NativeWebSocket, {
         construct(target, args) {
           const socket = Reflect.construct(target, args) as WebSocket;
@@ -32,7 +32,7 @@ test('four phones complete two rounds, reach the podium, and rematch in the same
             try {
               const message = JSON.parse(event.data) as { snapshot?: unknown };
               if (message.snapshot) {
-                (window as typeof window & { __drawPartyLatestSnapshot: unknown }).__drawPartyLatestSnapshot =
+                (window as typeof window & { __supposedDogLatestSnapshot: unknown }).__supposedDogLatestSnapshot =
                   message.snapshot;
               }
             } catch {
@@ -89,8 +89,8 @@ test('four phones complete two rounds, reach the podium, and rematch in the same
 
     const replayState = await tv.evaluate(() =>
       (window as typeof window & {
-        __drawPartyLatestSnapshot: { currentRound?: number; players?: Array<{ score?: number }> } | null;
-      }).__drawPartyLatestSnapshot
+        __supposedDogLatestSnapshot: { currentRound?: number; players?: Array<{ score?: number }> } | null;
+      }).__supposedDogLatestSnapshot
     );
     expect(replayState?.currentRound).toBe(1);
     expect(replayState?.players?.every((player) => player.score === 0)).toBe(true);

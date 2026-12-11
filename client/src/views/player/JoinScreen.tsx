@@ -98,7 +98,7 @@ export function JoinScreen(): React.JSX.Element {
           <span className="brand-mark">
             <LucideIcon icon={PencilLine} className="brand-icon" />
           </span>
-          <span className="join-wordmark">Draw Party</span>
+          <span className="join-wordmark">It's Supposed to Be a Dog</span>
         </div>
         <p className={`eyebrow${displayCode ? ' join-room-code' : ''}`}>{displayCode || 'Type the code'}</p>
         <form

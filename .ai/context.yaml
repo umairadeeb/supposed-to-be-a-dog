@@ -1,7 +1,7 @@
 version: '2.0'
-summary: Draw Party — Open-source Drawful-style party game. Rust WebSocket server + Vite/React client. TV displays room, phones draw/guess/vote.
+summary: It's Supposed to Be a Dog — Open-source Drawful-style party game. Rust WebSocket server + Vite/React client. TV displays room, phones draw/guess/vote.
 project:
-  name: draw-party
+  name: supposed-to-be-a-dog
   type: web-app
   description: Lightweight TV display + phone controller party drawing game. Players join via QR, draw prompts, submit fake titles, vote for truth, and score points for correct votes and convincing fakes.
   primary_language: typescript
@@ -11,7 +11,7 @@ project:
     - javascript
 repository:
   default_branch: main
-  url: https://github.com/AstralDrift/draw-party-game
+  url: https://github.com/umairadeeb/supposed-to-be-a-dog
 entrypoints:
   server: server/src/main.rs
   client: client/src/main.tsx

@@ -62,9 +62,9 @@ const playedKeys = new Set<string>();
 
 function readSoundPreference(): SoundMode {
   try {
-    const stored = localStorage.getItem('draw-party-audio');
+    const stored = localStorage.getItem('supposed-dog-audio');
     if (stored === 'off' || stored === 'effects' || stored === 'full') return stored;
-    return localStorage.getItem('draw-party-sound') === 'on' ? 'effects' : 'off';
+    return localStorage.getItem('supposed-dog-sound') === 'on' ? 'effects' : 'off';
   } catch {
     return 'off';
   }
@@ -72,8 +72,8 @@ function readSoundPreference(): SoundMode {
 
 function persistSoundPreference(value: SoundMode): void {
   try {
-    localStorage.setItem('draw-party-audio', value);
-    localStorage.setItem('draw-party-sound', value === 'off' ? 'off' : 'on');
+    localStorage.setItem('supposed-dog-audio', value);
+    localStorage.setItem('supposed-dog-sound', value === 'off' ? 'off' : 'on');
   } catch {
     // Sound remains available for this session when storage is unavailable.
   }

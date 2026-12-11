@@ -247,7 +247,7 @@ export async function writeTvReviewIndex(entries: Array<{ title: string; file: s
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Draw Party TV review</title>
+  <title>It's Supposed to Be a Dog TV review</title>
   <style>
     :root { color-scheme: dark; font-family: "DM Sans", system-ui, sans-serif; }
     body { margin: 0; padding: 24px; background: #05060a; color: #f5f5f7; }
@@ -260,7 +260,7 @@ export async function writeTvReviewIndex(entries: Array<{ title: string; file: s
   </style>
 </head>
 <body>
-  <h1>Draw Party TV layout review</h1>
+  <h1>It's Supposed to Be a Dog TV layout review</h1>
   <p>Glance these shots before shipping living-room UI. CI also asserts geometry (clip/overlap) and WebView-shaped pixel baselines.</p>
   <main>
 ${cards}

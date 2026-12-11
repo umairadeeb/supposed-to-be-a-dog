@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Server
+
+- [ ] 1.1 Allow `createRoom` from phone role with `hostScreen` flag; keep display-created rooms with first-phone host claim. Verify: tests for phone create, display create, non-claimed host.
+- [ ] 1.2 Display attach/detach without seat use, at any phase. Verify: tests for join late, drop mid-round, rejoin, 20 players plus display.
+- [ ] 1.3 Reveal state: `revealItems` in mode interface, host-only step/back/skip/auto-advance, empty-item labelling. Verify: tests for host-only control, reconnect at item N, missing submission.
+- [ ] 1.4 Join throttling per source and longer room codes; origin allow-list env var. Verify: tests for cool-down, code format, rejected origin. Document the new env var in `docs/deployment.md`.
+
+## 2. Client
+
+- [ ] 2.1 Home screen: create or join; creation dialog with host screen toggle. Verify: Playwright mobile test creates a room without a TV and plays to results.
+- [ ] 2.2 Phone reveal screen with host controls and follower view. Verify: Playwright with host plus 2 followers; narrow viewport screenshot check.
+- [ ] 2.3 TV attach flow (enter code) and TV follower view. Verify: `npm run e2e:tv`, `e2e:tvbro` include attach, drop, rejoin.
+
+## 3. Docs
+
+- [ ] 3.1 Update `docs/protocol.md`, `docs/architecture.md`, `docs/deployment.md`, `.ai/`, `AGENTS.md`, README (how to play with and without a screen). Verify: docs describe both flows; links checked.

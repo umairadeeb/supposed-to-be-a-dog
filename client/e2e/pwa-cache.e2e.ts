@@ -6,7 +6,7 @@ test('serves the service worker as JavaScript with cache handling', async ({ req
   expect(response.headers()['content-type']).toMatch(/javascript/);
 
   const body = await response.text();
-  expect(body).toContain('draw-party-shell');
+  expect(body).toContain('supposed-dog-shell');
   expect(body).toContain("caches.open(CACHE_NAME)");
   expect(body).toContain("request.mode === 'navigate'");
   expect(body).toContain("url.pathname.startsWith('/api/')");
@@ -37,7 +37,7 @@ test('keeps app routes on the browser shell and API routes on JSON', async ({ pa
   expect(healthResponse.ok()).toBe(true);
   await expect(healthResponse.json()).resolves.toMatchObject({
     ok: true,
-    service: 'draw-party-server'
+    service: 'supposed-dog-server'
   });
 
   await page.goto('/join');

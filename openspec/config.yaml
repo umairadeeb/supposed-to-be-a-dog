@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  Product: "It's Supposed to Be a Dog" (repo: supposed-to-be-a-dog), a self-hosted
+  multi-mode drawing party game. Fork of AstralDrift/draw-party-game (MIT) at commit
+  694bcd0. The fork diverges freely; do not design for upstream merges. Keep the
+  upstream LICENSE file and its copyright line unchanged.
+  Hard constraints (not visible in code):
+  - Self-hosted, one container, no cloud service, no accounts, no database.
+    Plain HTTP on a LAN must work; a TLS reverse proxy with WebSocket support must
+    also work, so the game can be exposed to the internet.
+  - Low-priority hobby service on a shared machine: keep CPU and memory small.
+    Any change that adds a port, env var, volume, or noticeable CPU/RAM must say so
+    in its design.md. Deployment lives in a separate repository and is out of scope.
+  - The repository is public: no secrets, hostnames, IP addresses, personal data.
+  - Server is authoritative for rooms, phases, deadlines, scoring, reconnect.
+    Rooms are in memory only. Player names, guesses, and all words are untrusted
+    input and are validated on the server. Never log secrets or personal data.
+  - Room capacity is 20 (spectators count). A phone may create and host a room;
+    the shared host screen (TV) is optional and chosen by the room creator.
+  - Language: English only. Game modes: drawful (existing loop), skribbl, and chain
+    (draw and guess / whispers). New modes must plug into the mode framework.
+  - Server is being ported from Rust to TypeScript (change port-server-to-typescript).
+    Behaviour parity is the acceptance bar for that change.
+  - Keep AGENTS.md, .ai/, docs/, DESIGN.md, README.md accurate with each change.
+  Change order: rebrand, repo-housekeeping, port-server-to-typescript,
+  add-game-mode-framework, optional-host-screen, redesign-ui, add-mode-skribbl,
+  add-mode-chain, add-custom-prompt-packs (needs the framework; best after the modes). (redesign-ui may run in parallel after optional-host-screen.)
+
+rules:
+  proposal:
+    - State assumptions as questions when unconfirmed, and list risks.
+    - State what is explicitly out of scope.
+    - Say whether the change needs a new port, env var, volume, or more CPU/RAM.
+  specs:
+    - Cover disconnect/reconnect mid-phase, host phone leaving, late joiners and spectators, players who never submit, duplicate names and guesses, the 20-player limit, and host screen present/absent/joining/leaving, wherever the capability is affected.
+  design:
+    - Record alternatives considered for each decision.
+  tasks:
+    - Each task is one reviewable step with its own tests and doc updates (docs/, .ai/, AGENTS.md as relevant).
+    - Protocol changes land in the shared protocol definition and docs/protocol.md in the same task.
+
+operations:
+  apply:
+    guidance:
+      - Run the validation matrix in docs/contributing.md#validation for the touched area.
+      - Run `graphify update .` after code changes.

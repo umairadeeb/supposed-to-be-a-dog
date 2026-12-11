@@ -1,4 +1,4 @@
-const CACHE_NAME = 'draw-party-shell-v3';
+const CACHE_NAME = 'supposed-dog-shell-v3';
 const APP_SHELL = ['.', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

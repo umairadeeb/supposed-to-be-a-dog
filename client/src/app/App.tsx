@@ -53,7 +53,7 @@ function DisplayApp(): React.JSX.Element {
     }
   }
 
-  return <Shell title="Draw Party">{body}</Shell>;
+  return <Shell title="It's Supposed to Be a Dog">{body}</Shell>;
 }
 
 function PlayerApp(): React.JSX.Element {

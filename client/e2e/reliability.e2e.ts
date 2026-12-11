@@ -17,8 +17,8 @@ import {
   waitForPagesWithVisibleLocatorCount
 } from './helpers';
 
-const TURN_DRAFT_STORAGE_KEY = 'draw-party-turn-draft';
-const PENDING_RENAME_STORAGE_KEY = 'draw-party-pending-rename';
+const TURN_DRAFT_STORAGE_KEY = 'supposed-dog-turn-draft';
+const PENDING_RENAME_STORAGE_KEY = 'supposed-dog-pending-rename';
 
 async function turnDraftStored(page: Page): Promise<boolean> {
   return page.evaluate((key) => sessionStorage.getItem(key) !== null, TURN_DRAFT_STORAGE_KEY);
@@ -74,8 +74,8 @@ test('a stale cached display room recovers into one fresh lobby', async ({ baseU
 
   try {
     await context.addInitScript(() => {
-      localStorage.setItem('draw-party-active-host-room', 'ZZZZ');
-      localStorage.setItem('draw-party-host-token-ZZZZ', 'stale-token');
+      localStorage.setItem('supposed-dog-active-host-room', 'ZZZZ');
+      localStorage.setItem('supposed-dog-host-token-ZZZZ', 'stale-token');
       const NativeWebSocket = window.WebSocket;
       let delayFirstClose = true;
       window.WebSocket = new Proxy(NativeWebSocket, {
@@ -353,7 +353,7 @@ test('a remembered name does not autojoin an unconfirmed QR room', async ({ base
   });
 
   try {
-    await context.addInitScript(() => localStorage.setItem('draw-party-name', 'Remembered Rae'));
+    await context.addInitScript(() => localStorage.setItem('supposed-dog-name', 'Remembered Rae'));
     const player = await context.newPage();
     await player.goto(appUrl('/join/ABCD'));
 

@@ -1,25 +1,25 @@
 # Local TV Bro device harness
 
-Opt-in screencap of Draw Party inside **real TV Bro** on an Android TV emulator.
+Opt-in screencap of It's Supposed to Be a Dog inside **real TV Bro** on an Android TV emulator.
 
 CI already gates a WebView-shaped Chromium pixel preview (`npm run e2e:tvbro`). Use this when shipping lobby/display CSS and you want APK truth.
 
 ## Setup
 
 1. Install Android command-line tools; put `adb`, `emulator`, `sdkmanager`, `avdmanager` on `PATH`.
-2. Install an Android TV image and create AVD `DrawPartyTvBro` (override with `TVBRO_AVD_NAME`):
+2. Install an Android TV image and create AVD `SupposedDogTvBro` (override with `TVBRO_AVD_NAME`):
 
 ```bash
 sdkmanager "system-images;android-34;android-tv;x86_64" "platforms;android-34" "emulator"
-avdmanager create avd -n DrawPartyTvBro \
+avdmanager create avd -n SupposedDogTvBro \
   -k "system-images;android-34;android-tv;x86_64" \
   -d "television_1080p"
 ```
 
-3. Start Draw Party on the host (the harness does **not** build/start the server):
+3. Start It's Supposed to Be a Dog on the host (the harness does **not** build/start the server):
 
 ```bash
-npm run build && DRAW_PARTY_BIND=127.0.0.1:3100 DRAW_PARTY_STATIC_DIR=client/dist \
+npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3100 SUPPOSED_DOG_STATIC_DIR=client/dist \
   cargo run --manifest-path server/Cargo.toml
 ```
 

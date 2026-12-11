@@ -3,7 +3,7 @@ import {
   type PendingRenameIntent
 } from './controller';
 
-export const PENDING_RENAME_STORAGE_KEY = 'draw-party-pending-rename';
+export const PENDING_RENAME_STORAGE_KEY = 'supposed-dog-pending-rename';
 export const PENDING_RENAME_VERSION = 2;
 export const PENDING_RENAME_TTL_MS = 3 * 60 * 60 * 1000;
 export const MAX_PENDING_RENAME_BYTES = 2048;

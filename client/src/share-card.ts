@@ -22,7 +22,7 @@ export function podiumShareLabel(): string {
     typeof navigator.canShare === 'function'
   ) {
     try {
-      const probe = new File([new Uint8Array()], 'draw-party-podium.png', { type: 'image/png' });
+      const probe = new File([new Uint8Array()], 'supposed-dog-podium.png', { type: 'image/png' });
       if (navigator.canShare({ files: [probe] })) {
         return 'Share Podium';
       }
@@ -55,7 +55,7 @@ export async function exportShareCard(scores: ScoreEntry[]): Promise<ShareCardRe
       return 'failed';
     }
 
-    const file = new File([blob], 'draw-party-podium.png', { type: 'image/png' });
+    const file = new File([blob], 'supposed-dog-podium.png', { type: 'image/png' });
     if (
       typeof navigator.share === 'function' &&
       typeof navigator.canShare === 'function' &&
@@ -64,7 +64,7 @@ export async function exportShareCard(scores: ScoreEntry[]): Promise<ShareCardRe
       try {
         await navigator.share({
           files: [file],
-          title: 'Draw Party',
+          title: "It's Supposed to Be a Dog",
           text: finalWinnerText(scores)
         });
         return 'shared';
@@ -78,7 +78,7 @@ export async function exportShareCard(scores: ScoreEntry[]): Promise<ShareCardRe
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'draw-party-podium.png';
+    link.download = 'supposed-dog-podium.png';
     link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
@@ -122,8 +122,8 @@ export function drawShareCard(
   ctx.fillRect(88, 108, 72, 8);
 
   ctx.fillStyle = TEXT_PRIMARY;
-  ctx.font = `700 72px ${FONT_DISPLAY}`;
-  ctx.fillText('Draw Party', 88, 200);
+  ctx.font = `700 54px ${FONT_DISPLAY}`;
+  ctx.fillText("It's Supposed to Be a Dog", 88, 200);
 
   ctx.fillStyle = TEXT_SECONDARY;
   ctx.font = `600 28px ${FONT_BODY}`;

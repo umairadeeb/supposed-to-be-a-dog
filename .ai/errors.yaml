@@ -1,5 +1,5 @@
 version: '2.0'
-summary: Common errors and troubleshooting for Draw Party — port conflicts, WebSocket failures, protocol mismatches, room not found.
+summary: Common errors and troubleshooting for It's Supposed to Be a Dog — port conflicts, WebSocket failures, protocol mismatches, room not found.
 errors:
   err_port_in_use:
     symptom: Server fails to start with "Address already in use" error on port 3000

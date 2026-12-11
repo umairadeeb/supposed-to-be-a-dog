@@ -69,7 +69,7 @@ describe('party audio', () => {
   });
 
   it('preserves legacy effects preference and tolerates missing or rejected audio', async () => {
-    localStorage.setItem('draw-party-sound', 'on');
+    localStorage.setItem('supposed-dog-sound', 'on');
     const sound = await import('./sound');
     expect(sound.soundMode()).toBe('effects');
     vi.stubGlobal('AudioContext', undefined);

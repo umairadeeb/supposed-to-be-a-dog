@@ -110,7 +110,7 @@ data_flow:
 deployment:
   production:
     type: container
-    platform: Railway
+    platform: any container host
     build_steps:
       - npm --prefix client ci
       - npm --prefix client run build

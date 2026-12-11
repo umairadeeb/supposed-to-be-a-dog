@@ -1,6 +1,6 @@
-# Draw Party Marketing Reference
+# It's Supposed to Be a Dog Marketing Reference
 
-This folder preserves the July 2026 visual direction for Draw Party. The compositions use screenshots captured from a real game running the Party Glass interface; they are reference material for future website, store-listing, social, and launch work.
+This folder preserves the July 2026 visual direction for It's Supposed to Be a Dog. The compositions use screenshots captured from a real game running the Party Glass interface; they are reference material for future website, store-listing, social, and launch work.
 
 ## Lead tagline
 
@@ -14,15 +14,15 @@ Supporting line:
 
 ### Advertising hero
 
-![Draw Party advertising hero](screenshots/marketing-hero.png)
+![It's Supposed to Be a Dog advertising hero](screenshots/marketing-hero.png)
 
 ### How it plays
 
-![Draw Party round flow](screenshots/marketing-flow.png)
+![It's Supposed to Be a Dog round flow](screenshots/marketing-flow.png)
 
 ### Phone controller tour
 
-![Draw Party phone stages](screenshots/phone-stages.png)
+![It's Supposed to Be a Dog phone stages](screenshots/phone-stages.png)
 
 ## Source captures
 

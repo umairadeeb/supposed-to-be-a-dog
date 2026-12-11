@@ -1,5 +1,5 @@
 version: '2.0'
-summary: Architectural decisions for Draw Party — server authority, ephemeral rooms, vector drawings, spectator seats.
+summary: Architectural decisions for It's Supposed to Be a Dog — server authority, ephemeral rooms, vector drawings, spectator seats.
 decisions:
   ADR-001:
     title: Rust server is authoritative for all game state

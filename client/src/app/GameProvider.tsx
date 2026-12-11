@@ -115,8 +115,8 @@ function writeStoredValue(key: string, value: string): void {
   }
 }
 
-const ACTIVE_PLAYER_ROOM_KEY = 'draw-party-active-player-room';
-const TAB_RECOVERY_NAME_PREFIX = 'draw-party-tab:';
+const ACTIVE_PLAYER_ROOM_KEY = 'supposed-dog-active-player-room';
+const TAB_RECOVERY_NAME_PREFIX = 'supposed-dog-tab:';
 const MAX_RETAINED_REACTION_BURSTS = 12;
 const DEADLINE_CUE_PHASES = new Set<RoomSnapshot['phase']>([
   'drawing',
@@ -200,13 +200,13 @@ function detectRole(): { role: ClientRole; initialRoomCode: string } {
 
 export function GameProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const boot = useMemo(() => detectRole(), []);
-  const clientId = useMemo(() => getStoredValue('draw-party-client-id', () => randomUuid()), []);
+  const clientId = useMemo(() => getStoredValue('supposed-dog-client-id', () => randomUuid()), []);
   const sessionToken = useMemo(
-    () => getStoredValue('draw-party-session-token', () => randomUuid()),
+    () => getStoredValue('supposed-dog-session-token', () => randomUuid()),
     []
   );
   const currentTabId = useMemo(() => tabRecoveryId(), []);
-  const storedPlayerName = useMemo(() => readStoredValue('draw-party-name') ?? '', []);
+  const storedPlayerName = useMemo(() => readStoredValue('supposed-dog-name') ?? '', []);
   const activePlayerRoom = useMemo(() => readActivePlayerRoom(currentTabId), [currentTabId]);
   const pendingRenameCache = useMemo(() => new PendingRenameCache(), []);
   const initialPendingJoin = useMemo<PendingJoin | null>(() => {
@@ -456,10 +456,10 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
 
           if (pendingRenameRef.current) {
             const desiredName = pendingRenameDesiredName(pendingRenameRef.current);
-            writeStoredValue('draw-party-name', desiredName);
+            writeStoredValue('supposed-dog-name', desiredName);
             setPlayerName(desiredName);
           } else {
-            writeStoredValue('draw-party-name', self.name);
+            writeStoredValue('supposed-dog-name', self.name);
             setPlayerName(self.name);
           }
           setRoomCodeDraft(next.roomCode);
@@ -540,10 +540,10 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           commitPendingRename(nextRename);
           if (nextRename) {
             const desiredName = pendingRenameDesiredName(nextRename);
-            writeStoredValue('draw-party-name', desiredName);
+            writeStoredValue('supposed-dog-name', desiredName);
             setPlayerName(desiredName);
           } else {
-            writeStoredValue('draw-party-name', message.canonicalName);
+            writeStoredValue('supposed-dog-name', message.canonicalName);
             setPlayerName(message.canonicalName);
           }
           break;
@@ -848,7 +848,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       clearActivePlayerRoom();
       clearTurnDraft();
       commitPendingRename(null);
-      writeStoredValue('draw-party-name', safeName);
+      writeStoredValue('supposed-dog-name', safeName);
       setPlayerName(safeName);
       setRoomCodeDraft(normalizedRoomCode);
       const next = { roomCode: normalizedRoomCode, name: safeName };
@@ -873,7 +873,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
         snapshotRef.current?.players.find((player) => player.id === clientId)?.name ??
         pendingJoinRef.current?.name ??
         safeName;
-      writeStoredValue('draw-party-name', safeName);
+      writeStoredValue('supposed-dog-name', safeName);
       setPlayerName(safeName);
       const current = pendingRenameRef.current;
       let sent = false;

@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { migrateLegacyBrowserData } from './storage-migration';
 import './design/index.css';
 
 if (import.meta.env.DEV) {
@@ -8,6 +9,8 @@ if (import.meta.env.DEV) {
     mod.scan({ enabled: true });
   });
 }
+
+migrateLegacyBrowserData();
 
 const root = document.querySelector('#app');
 if (!root) {

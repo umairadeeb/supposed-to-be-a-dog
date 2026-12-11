@@ -15,9 +15,9 @@ RUN cargo build --manifest-path server/Cargo.toml --release
 
 FROM alpine:3.20
 WORKDIR /app
-COPY --from=server /app/target/release/draw-party-server /usr/local/bin/draw-party-server
+COPY --from=server /app/target/release/supposed-dog-server /usr/local/bin/supposed-dog-server
 COPY --from=client /app/client/dist ./client/dist
-ENV DRAW_PARTY_STATIC_DIR=/app/client/dist
-ENV DRAW_PARTY_BIND=0.0.0.0:3000
+ENV SUPPOSED_DOG_STATIC_DIR=/app/client/dist
+ENV SUPPOSED_DOG_BIND=0.0.0.0:3000
 EXPOSE 3000
-CMD ["draw-party-server"]
+CMD ["supposed-dog-server"]
