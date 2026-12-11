@@ -1,6 +1,6 @@
 # Client UI
 
-React + TypeScript glass game-show UI is the sole client entry. All phases are implemented against the Rust protocol.
+React + TypeScript glass game-show UI is the sole client entry. All phases are implemented against the shared protocol.
 
 See [design.md](design.md) for the visual system and [architecture.md](architecture.md) for authority boundaries.
 The phased UX plan and its current execution status live in [ui-ux-improvement-plan.md](ui-ux-improvement-plan.md).
@@ -42,7 +42,7 @@ Display audio offers Off, Effects, and Music + Effects in a keyboard-accessible 
 ## Non-negotiables
 
 - URLs: `/` display, `/join/:code` player
-- Rust server authority; client does not own phase transitions
+- server authority; client does not own phase transitions
 - Stroke documents via `DrawingPad` (1024×768)
 - PWA `sw.js` network-first for `/api/*` and `/ws`
 - Protocol guards in `protocol.ts`

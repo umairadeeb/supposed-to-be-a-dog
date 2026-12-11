@@ -2,11 +2,11 @@ version: '2.0'
 summary: Architectural decisions for It's Supposed to Be a Dog — server authority, ephemeral rooms, vector drawings, spectator seats.
 decisions:
   ADR-001:
-    title: Rust server is authoritative for all game state
+    title: server is authoritative for all game state
     date: '2024-01-15'
     status: accepted
     context: Early prototypes explored peer-to-peer room authority with display as coordinator. This caused reconnect complexity and inconsistent phase transitions when display disconnected.
-    decision: Centralize all room state, phase transitions, deadlines, scoring, and reconnect logic in the Rust server. Client renders authoritative snapshots.
+    decision: Centralize all room state, phase transitions, deadlines, scoring, and reconnect logic in the server. Client renders authoritative snapshots.
     consequences:
       positive:
         - Single source of truth for game state
@@ -69,11 +69,11 @@ decisions:
     affects_components:
       - server_engine
   ADR-005:
-    title: Protocol changes require Rust and TypeScript updates together
+    title: Protocol lives in one shared TypeScript module
     date: '2024-02-15'
     status: accepted
-    context: Server uses Rust serde types; client uses TypeScript types + runtime guards. Drift causes silent failures.
-    decision: Always update server/src/protocol.rs and client/src/protocol.ts together. Document in docs/protocol.md. CI runs typecheck + Rust tests.
+    context: Client and server import the same types from shared/; the server validates inbound messages with a Zod schema.
+    decision: Change shared/protocol.ts (and server/src/messages.ts for inbound messages) and document in docs/protocol.md. CI runs typecheck + tests for both sides.
     consequences:
       positive:
         - Type safety on both sides

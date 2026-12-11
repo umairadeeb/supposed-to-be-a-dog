@@ -20,7 +20,7 @@ avdmanager create avd -n SupposedDogTvBro \
 
 ```bash
 npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3100 SUPPOSED_DOG_STATIC_DIR=client/dist \
-  cargo run --manifest-path server/Cargo.toml
+  npm --prefix server run dev
 ```
 
 ## Run

@@ -1,17 +1,17 @@
 # Protocol
 
-Wire contract between the Rust server and TypeScript client. **Edit both sides** when changing messages or constants:
+Wire contract between the server and TypeScript client. **Edit both sides** when changing messages or constants:
 
-- `server/src/protocol.rs`
-- `client/src/protocol.ts` (types + runtime guards)
+- `shared/protocol.ts`
+- `server/src/messages.ts` (inbound message schema)
 
-JSON uses `camelCase` field names (`serde(rename_all = "camelCase")`). Message enums are tagged with `"type"`.
+JSON uses `camelCase` field names. Messages are tagged with `"type"`. Limits live in `shared/constants.ts`.
 
-After protocol changes, update this doc and run client typecheck/tests plus `cargo test`.
+After protocol changes, update this doc and run client typecheck/tests plus `npm --prefix server test`.
 
 ## Gameplay constants
 
-From `server/src/protocol.rs` (defaults and limits):
+From `shared/protocol.ts` (defaults and limits):
 
 | Constant | Value | Notes |
 |----------|-------|-------|
@@ -103,7 +103,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 
 ## Client guards
 
-`client/src/protocol.ts` validates inbound messages. Unknown or malformed server messages must not mutate UI state. Prefer failing closed over optimistic local phase ownership.
+`shared/protocol.ts` (`isServerMessage`) validates inbound messages on the client. Unknown or malformed server messages must not mutate UI state. Prefer failing closed over optimistic local phase ownership.
 
 `RoundResult.scoreEvents` explains every award with `kind`, recipient `playerId`/`name`, `points`, and optional related player identity. Kinds are `foundTruth`, `artistClarity`, `fooledPlayer`, `nobodyFoundIt`, and `perfectTruth`. `ScoreDelta.scoreAfter` is the authoritative resulting total; event points for each recipient sum to that recipient's delta.
 

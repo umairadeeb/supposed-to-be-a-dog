@@ -1,6 +1,6 @@
 # UI/UX Improvement Plan
 
-This plan treats the TV as the shared game state and phones as focused controllers. The Rust server remains authoritative for rooms, turns, scoring, reconnects, and expiry.
+This plan treats the TV as the shared game state and phones as focused controllers. The server remains authoritative for rooms, turns, scoring, reconnects, and expiry.
 
 ## Phase 1 — Establish the visual and interaction baseline
 
@@ -47,7 +47,7 @@ This plan treats the TV as the shared game state and phones as focused controlle
 
 **Outcome:** design changes remain playable, readable, and recoverable across devices.
 
-- Run Rust formatting, Clippy, server tests, client typecheck/Vitest/build, and the full Playwright matrix.
+- Run server tests, client typecheck/Vitest/build, and the full Playwright matrix.
 - Include the TV geometry and TV Bro visual gates for presentation changes.
 - Finish each UX PR with a Graphify refresh for impact mapping and an independent Thermos review.
 

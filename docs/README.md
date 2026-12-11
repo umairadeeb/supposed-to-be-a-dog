@@ -15,7 +15,7 @@ Progressive documentation for humans and AI agents. Start at the root, then open
 | Doc | When to open it |
 |-----|-----------------|
 | [architecture.md](architecture.md) | Phases, server authority, reconnect/dropout, spectators, scoring |
-| [protocol.md](protocol.md) | Constants, WebSocket messages, dual Rust/TS update rule |
+| [protocol.md](protocol.md) | Constants, WebSocket messages, single shared protocol |
 | [client-ui.md](client-ui.md) | React client tree, phase screens, non-negotiables |
 | [design.md](design.md) | Glass design system (tokens, type, motion, components) |
 | [deployment.md](deployment.md) | Env vars, Docker, PWA/cache, health smoke |
@@ -23,7 +23,7 @@ Progressive documentation for humans and AI agents. Start at the root, then open
 
 ## Source of truth
 
-- Game rules, phases, scoring, and reconnect behavior: Rust engine (`server/src/engine.rs`) and tests (`server/src/engine/tests.rs`)
-- Wire protocol and limits: `server/src/protocol.rs` mirrored by `client/src/protocol.ts`
+- Game rules, phases, scoring, and reconnect behavior: engine (`server/src/engine.ts`) and tests (`server/src/engine-tests/`)
+- Wire protocol and limits: `shared/protocol.ts` and `shared/constants.ts`
 - Visual system: `docs/design.md` with CSS under `client/src/design/`
 - Agent defaults and blast-radius validation: root `AGENTS.md`

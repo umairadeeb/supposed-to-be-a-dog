@@ -5,14 +5,13 @@ Thanks for helping with It's Supposed to Be a Dog. Keep changes small, reviewabl
 ## Prerequisites
 
 - **Node.js 22** (matches CI)
-- **Stable Rust** with `clippy` and `rustfmt`
 - npm (comes with Node)
 
 ## Repo layout
 
 | Path | Role |
 |------|------|
-| `server/` | Authoritative Rust game server |
+| `server/` | Authoritative TypeScript game server |
 | `client/` | Vite + React + TypeScript TV/player app |
 | `docs/` | Progressive documentation |
 | Root `package.json` | Thin script facade (`client:dev`, `server:dev`, `e2e`, `test`) |
@@ -24,7 +23,7 @@ Prefer root scripts when they exist; app packages still live under `client/`.
 ```bash
 npm --prefix client ci
 npm --prefix client run e2e:install   # Playwright browsers, once
-npm run server:dev                    # Rust server on :3000
+npm run server:dev                    # server on :3000
 npm run client:dev                    # Vite; proxies /ws and /api to :3000
 ```
 
@@ -35,9 +34,8 @@ Open the display at the Vite URL or `http://localhost:3000` after a full build. 
 Full matrix (same as CI):
 
 ```bash
-cargo fmt --check --manifest-path server/Cargo.toml
-cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings
-cargo test --manifest-path server/Cargo.toml
+npm --prefix server run typecheck
+npm --prefix server test
 npm --prefix client run typecheck
 npm --prefix client test -- --run
 npm --prefix client run build
@@ -48,18 +46,18 @@ Match blast radius for narrow PRs:
 
 | Change | Validate with |
 |--------|----------------|
-| Engine / scoring | `cargo test --manifest-path server/Cargo.toml` (+ engine tests) |
-| WebSocket / reconnect / health / static | `cargo test` (incl. `main.rs` tests) |
+| Engine / scoring | `npm --prefix server test` (+ engine tests) |
+| WebSocket / reconnect / health / static | `npm --prefix server test` (incl. `app-tests/`) |
 | Client logic / protocol | `npm --prefix client test -- --run` + typecheck |
 | UI / layout / touch | Relevant Playwright e2e (include mobile phone contexts) |
 | Couch loop UX (join → rematch on phones + TV) | `npm run e2e:couch-loop` before a living-room playtest |
 | Living-room playtest (real phones + TV on LAN) | `npm run playtest:local` — binds `0.0.0.0:3000`; open the printed LAN URL on the TV so QR join works on phones |
 | Live deploy smoke (production URL) | `npm run playtest:live` — checks `/api/health`, then runs `e2e:couch-loop` against `PLAYTEST_URL` (default production) |
 | TV / display layout | `npm run e2e:tv` (geometry) + `npm run e2e:tvbro` (WebView-shaped pixel baselines). Optional: `npm run review:tv` / `review:tvbro` galleries; local APK truth via `npm run review:tvbro:device` |
-| Protocol constants/messages | Both Rust and TS sides + tests above |
+| Protocol constants/messages | `shared/` + `server/src/messages.ts` + tests above |
 | Docs only | Link walk + constant accuracy vs code |
 
-`npm run e2e` builds the client, starts the Rust server on `127.0.0.1:3100`, and runs Playwright. Chromium runs the full suite; WebKit runs the focused phone smoke. Set `E2E_PORT` or `E2E_BASE_URL` as needed.
+`npm run e2e` builds the client, starts the server on `127.0.0.1:3100`, and runs Playwright. Chromium runs the full suite; WebKit runs the focused phone smoke. Set `E2E_PORT` or `E2E_BASE_URL` as needed.
 
 The phone smoke covers joining, optional lobby help, drawing draft recovery after refresh, drawing submission, fake titles, voting, and results with external requests blocked. Run it in both engines after phone flow changes:
 
@@ -102,7 +100,7 @@ Device harness setup: [`scripts/tvbro-device/README.md`](../scripts/tvbro-device
 ## Design and protocol
 
 - UI work: follow [design.md](design.md) and [client-ui.md](client-ui.md). CSS belongs under `client/src/design/`.
-- Protocol work: update both `server/src/protocol.rs` and `client/src/protocol.ts`, then [protocol.md](protocol.md).
+- Protocol work: update `shared/` (and `server/src/messages.ts` for inbound messages), then [protocol.md](protocol.md).
 - Architecture / scoring: keep [architecture.md](architecture.md) aligned with the engine.
 
 ## Pull requests

@@ -1,6 +1,6 @@
 # Architecture
 
-It's Supposed to Be a Dog is a TV display + phone controllers party game. The Rust server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
+It's Supposed to Be a Dog is a TV display + phone controllers party game. The server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
 
 See also: [protocol.md](protocol.md) for the wire contract.
 
@@ -8,14 +8,14 @@ See also: [protocol.md](protocol.md) for the wire contract.
 
 | Concern | Owner |
 |---------|-------|
-| Room lifecycle, host token, roster, settings | Server (`server/src/engine.rs`, `server/src/main.rs`) |
+| Room lifecycle, host token, roster, settings | Server (`server/src/engine.ts`, `server/src/app.ts`) |
 | Phase transitions and deadlines | Server engine |
 | Prompt assignment and scoring | Server engine |
 | Reconnect / dropout progress rules | Server engine |
-| WebSocket auth, static serving, `/api/health` | Server (`server/src/main.rs`) |
+| WebSocket auth, static serving, `/api/health` | Server (`server/src/app.ts`) |
 | TV/phone rendering and drawing input | Client |
-| Protocol guards (reject unknown/malformed) | Client (`client/src/protocol.ts`) |
-| Results schedule and Continue unlock | Server (`server/src/show.rs`); client renders the current server-timed beat |
+| Protocol guards (reject unknown/malformed) | Client (`shared/protocol.ts`); server inbound schema (`server/src/messages.ts`) |
+| Results schedule and Continue unlock | Server (`server/src/show.ts`); client renders the current server-timed beat |
 | PWA shell cache (not `/api/*` or `/ws`) | Client (`client/public/sw.js`) |
 
 Do not reintroduce peer-to-peer room authority or client-owned phase transitions. The display may request Continue early during Results; the engine still owns whether and when the phase advances.
@@ -46,7 +46,7 @@ During Drawing, Guessing, or Voting, the display or host phone may extend the cu
 
 ## Scoring (engine)
 
-Values live in `server/src/engine.rs` (`finish_voting`):
+Values live in `server/src/engine.ts` (`finish_voting`):
 
 | Event | Points |
 |-------|--------|
@@ -110,12 +110,12 @@ Display audio uses locally authored Web Audio arrangements and short effects. Br
 
 | Area | Path |
 |------|------|
-| Room/phase/scoring | `server/src/engine.rs` |
-| Engine unit tests | `server/src/engine/tests/` |
-| Reveal schedule / awards | `server/src/show.rs` |
-| Prompt packs | `server/src/prompts.rs` |
-| HTTP/WS/static/health | `server/src/main.rs` |
-| Protocol types | `server/src/protocol.rs`, `client/src/protocol.ts` |
+| Room/phase/scoring | `server/src/engine.ts` |
+| Engine unit tests | `server/src/engine-tests/` |
+| Reveal schedule / awards | `server/src/show.ts` |
+| Prompt packs | `server/src/prompts.ts` |
+| HTTP/WS/static/health | `server/src/app.ts` |
+| Protocol types | `shared/protocol.ts`, `shared/constants.ts`, `server/src/messages.ts` |
 | Client WS + state | `client/src/app/GameProvider.tsx` |
 | Pending rename recovery | `client/src/pending-rename-cache.ts` |
 | Phase router | `client/src/app/App.tsx` |

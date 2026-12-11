@@ -18,24 +18,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: client/package-lock.json
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
 
       - name: Install client dependencies
         run: npm --prefix client ci
 
-      - name: Check Rust formatting
-        run: cargo fmt --check --manifest-path server/Cargo.toml
+      - name: Install server dependencies
+        run: npm --prefix server ci
 
-      - name: Lint Rust
-        run: cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings
+      - name: Typecheck server
+        run: npm --prefix server run typecheck
 
-      - name: Test Rust
-        run: cargo test --manifest-path server/Cargo.toml
+      - name: Test server
+        run: npm --prefix server test
 
       - name: Typecheck client
         run: npm --prefix client run typecheck
@@ -50,7 +47,7 @@ jobs:
         run: npm --prefix client exec -- playwright install --with-deps chromium webkit
 
       - name: Build server for e2e
-        run: cargo build --manifest-path server/Cargo.toml
+        run: npm --prefix server run build
 
       - name: Run Playwright e2e
         run: npm run e2e

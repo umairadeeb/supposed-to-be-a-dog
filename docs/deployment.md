@@ -1,6 +1,6 @@
 # Deployment
 
-The Rust server serves the built client from `client/dist`. Static-only hosting is not enough: gameplay requires the WebSocket server.
+The server serves the built client from `client/dist`. Static-only hosting is not enough: gameplay requires the WebSocket server.
 
 ## Environment variables
 
@@ -26,15 +26,15 @@ E2E helpers (client scripts, not the game server):
 ```bash
 npm --prefix client ci
 npm --prefix client run build
-cargo build --manifest-path server/Cargo.toml --release
-SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
+npm --prefix server run build
+SUPPOSED_DOG_STATIC_DIR=client/dist node server/dist/server.mjs
 ```
 
 Open `http://localhost:3000` for the TV display. Phones use the QR/code or `/join/:roomCode`.
 
 ## Docker
 
-Root `Dockerfile` builds the client (Node 22), builds the release server (Rust), and runs with:
+Root `Dockerfile` builds the client (Node 22), bundles the Node server with esbuild, and runs `node server.mjs` as the non-root `node` user with:
 
 - `SUPPOSED_DOG_STATIC_DIR=/app/client/dist`
 - `SUPPOSED_DOG_BIND=0.0.0.0:3000`
@@ -71,14 +71,14 @@ curl https://<your-service>/api/health
 E2E_BASE_URL=https://<your-service> npm run e2e
 ```
 
-GitHub Actions runs formatting, clippy, Rust tests, client typecheck/Vitest/build, and Playwright on pull requests and pushes to `main`.
+GitHub Actions runs server and client typecheck/Vitest, client build, and Playwright on pull requests and pushes to `main`.
 
 ## Load check (TypeScript server)
 
 `scripts/soak/soak.mjs` plays full games with bots against a running server:
 
 ```bash
-cd server-ts && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
+cd server && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
 SERVER_PID=$! node scripts/soak/soak.mjs ws://127.0.0.1:3198/ws 5 8
 ```
 

@@ -1,48 +1,48 @@
 version: '2.0'
-summary: Rust authoritative server + Vite/React client. Server owns room lifecycle, phases, scoring, reconnect. Client renders TV/player views, captures drawings, validates protocol.
+summary: TypeScript authoritative server + Vite/React client. Server owns room lifecycle, phases, scoring, reconnect. Client renders TV/player views, captures drawings, validates protocol.
 components:
   server_engine:
     purpose: Authoritative game engine — room state, phase progression, scoring, prompt assignment, reconnect/dropout rules
-    location: server/src/engine.rs
+    location: server/src/engine.ts
     description: Owns all room state management, phase transitions with deadlines, prompt assignment, scoring logic, and reconnect/dropout progress rules. Settings validation happens here before broadcasting.
     tech_stack:
-      - rust
+      - typescript
       - tokio
       - axum
     depends_on:
       - server_protocol
   server_main:
     purpose: HTTP/WebSocket routes, connection auth, static client serving, health endpoint, room maintenance
-    location: server/src/main.rs
+    location: server/src/app.ts
     description: Handles WebSocket upgrade and authorization, serves static client files from client/dist, provides /api/health deploy metadata, and runs background room cleanup task.
     tech_stack:
-      - rust
+      - typescript
       - axum
       - tokio
     depends_on:
       - server_engine
       - server_protocol
   server_protocol:
-    purpose: Rust protocol types and gameplay constants (MAX_PLAYERS, timers, canvas size)
-    location: server/src/protocol.rs
+    purpose: Shared protocol types and gameplay constants (MAX_PLAYERS, timers, canvas size)
+    location: shared/protocol.ts
     description: Defines message type enums, gameplay constants including MAX_PLAYERS=8, MIN_PLAYERS=3, canvas dimensions, and timer ranges. Uses serde for JSON serialization.
     tech_stack:
-      - rust
+      - typescript
       - serde
     depends_on: []
   server_prompts:
     purpose: Prompt packs (safe-party, party-chaos) with 240 unique prompts each
-    location: server/src/prompts.rs
+    location: server/src/prompts.ts
     description: Contains prompt pack definitions and freshness tracking to avoid repeating prompts within a session.
     tech_stack:
-      - rust
+      - typescript
     depends_on: []
   server_show:
     purpose: Results presentation timing and earned awards calculation
-    location: server/src/show.rs
+    location: server/src/show.ts
     description: Computes results reveal stage timing (hold → tally → spotlight → truth → standings) and aggregates earned awards across all players.
     tech_stack:
-      - rust
+      - typescript
     depends_on:
       - server_protocol
   client_app:
@@ -114,6 +114,6 @@ deployment:
     build_steps:
       - npm --prefix client ci
       - npm --prefix client run build
-      - cargo build --manifest-path server/Cargo.toml --release
-    runtime: Rust binary serves static client from client/dist
+      - npm --prefix server run build
+    runtime: Node bundle serves static client from client/dist
     health_check: GET /api/health

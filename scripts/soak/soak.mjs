@@ -2,7 +2,7 @@
 // Usage: node scripts/soak/soak.mjs [ws://127.0.0.1:3000/ws] [rooms] [players] ; prints server RSS if SERVER_PID is set.
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-const require = createRequire(new URL('../../server-ts/package.json', import.meta.url));
+const require = createRequire(new URL('../../server/package.json', import.meta.url));
 const WebSocket = require('ws');
 
 const url = process.argv[2] ?? 'ws://127.0.0.1:3000/ws';
