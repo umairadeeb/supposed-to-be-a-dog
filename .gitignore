@@ -9,3 +9,5 @@ scripts/tvbro-device/.cache/
 *.log
 .claude/
 graphify-out/
+server-ts/node_modules/
+server-ts/dist/

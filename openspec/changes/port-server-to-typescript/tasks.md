@@ -2,9 +2,9 @@
 
 ## 1. Workspace and shared protocol
 
-- [ ] 1.1 Create npm workspaces (`shared`, `server-ts`, `client`) with strict TS, lint, Vitest. Verify: `npm run typecheck` and `npm test` pass on empty skeletons.
-- [ ] 1.2 Port `protocol.rs` to Zod schemas in `shared/`, with inferred types and constants (`MIN_PLAYERS`, timers). Verify: unit tests round-trip every message and reject over-limit input; constants equal Rust values.
-- [ ] 1.3 Switch `client/src/protocol.ts` to import from `shared/`. Verify: client typecheck and Vitest pass; update `docs/protocol.md` generation or text.
+- [x] 1.1 Create `shared/` (source only) and `server-ts/` (own package; strict TS, Vitest, esbuild bundle) next to `client/`. Verify: `npm run typecheck` and `npm test` pass in `server-ts` and `client`. (No npm workspaces: keeps the existing `client/package-lock.json`, CI and Dockerfile unchanged until step 5; see design.)
+- [x] 1.2 Port `protocol.rs`: constants in `shared/constants.ts`, inbound Zod schema in `server-ts/src/messages.ts` (outbound types are the existing TS types in `shared/protocol.ts`). Verify: unit tests accept every message type and reject malformed and out-of-range input; constants equal Rust values.
+- [x] 1.3 Move `client/src/protocol.ts` to `shared/protocol.ts`; the client file re-exports it. Verify: client typecheck, Vitest and build pass. (`docs/protocol.md` and `AGENTS.md` wording are updated in task 5.3 when `protocol.rs` is deleted.)
 
 ## 2. Engine port
 
