@@ -236,7 +236,7 @@ test('TV lobby gives room code and QR the showcase hierarchy', async ({ baseURL,
     await expect(page.locator('.empty-state')).not.toContainText('Waiting for phones');
     await expect(page.getByText('host controller')).toHaveCount(0);
     await expect(page.getByText('host phone')).toHaveCount(0);
-    await expect(page.locator('.settings-panel')).toHaveCount(0);
+    await expect(page.locator('.room-settings-panel')).toHaveCount(0);
     const tvSound = page.getByRole('button', { name: /^Game audio:/ });
     await expect(tvSound).toBeVisible();
     await expect(tvSound).toHaveText('');
@@ -369,7 +369,7 @@ test('large-phone lobby presents player-ready hierarchy without clipping', async
     await expect(tv.locator('.player-name-text', { hasText: /^Ava Renamed$/ })).toHaveText('Ava Renamed');
 
     const lobbyBox = await ava.locator('.player-lobby-card').boundingBox();
-    const settingsBox = await ava.locator('.settings-panel').boundingBox();
+    const settingsBox = await ava.locator('.room-settings-panel').boundingBox();
     if (!lobbyBox || !settingsBox) {
       throw new Error('Large-phone lobby panels must have layout boxes.');
     }

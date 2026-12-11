@@ -415,7 +415,7 @@ export async function startPractice(host: Page): Promise<void> {
 
 /** Host phone owns writable lobby settings (TV is read-only). */
 export async function hostSaveRounds(host: Page, rounds: string): Promise<void> {
-  await expect(host.locator('.settings-panel')).toBeVisible();
+  await expect(host.locator('.room-settings-panel')).toBeVisible();
   const preset = rounds === '1' ? /Quick:/ : rounds === '2' ? /Standard:/ : null;
   if (!preset) {
     throw new Error(`hostSaveRounds supports 1 (Quick) or 2 (Standard) rounds, got ${rounds}`);
