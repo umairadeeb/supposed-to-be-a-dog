@@ -145,6 +145,7 @@ export class Room {
   gameMode: GameMode = 'party';
   players = new Map<string, Player>();
   hostPlayerId: string | null = null;
+  private firstHostId: string | null = null;
   displays = new Set<string>();
   settings: RoomSettings = defaultSettings();
   modeId: ModeId = DEFAULT_MODE_ID;
@@ -397,12 +398,24 @@ export class Room {
     this.ensureHost();
   }
 
-  /** Sticky host while connected; otherwise earliest join among active phones, else any connected. */
+  /**
+   * The first phone to take the host seat keeps it. While it is away someone else steps in
+   * (earliest join among active phones, else any connected), but the first host gets the seat
+   * back as soon as it reconnects, so a phone that locks its screen does not lose the room.
+   */
   ensureHost(): void {
+    if (this.firstHostId !== null && !this.players.has(this.firstHostId)) {
+      this.firstHostId = null;
+    }
+    if (this.firstHostId !== null && this.players.get(this.firstHostId)?.connected) {
+      this.hostPlayerId = this.firstHostId;
+      return;
+    }
     if (this.hostPlayerId !== null && this.players.get(this.hostPlayerId)?.connected) {
       return;
     }
     this.hostPlayerId = this.pickNextHostId();
+    this.firstHostId ??= this.hostPlayerId;
   }
 
   private pickNextHostId(): string | null {

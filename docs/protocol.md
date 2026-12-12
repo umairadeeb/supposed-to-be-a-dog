@@ -61,7 +61,7 @@ Important fields:
 - `resultPresentation` — Results-only schedule: `startedAtMs`, `tallyAtMs`, `spotlightAtMs`, `truthAtMs`, `scoresAtMs`, `continueAtMs`, and nullable `spotlightOptionId`. Times are absolute server milliseconds. The chosen fake has the most votes, with ballot order breaking ties. No fooled votes means no spotlight; truth and subsequent beats move earlier by 20% of `resultsSeconds`. `deadlineMs` remains the actual end of Results. `startGame` before `continueAtMs` returns `results_locked`.
 - `gameAwards` — Final Scores-only array of `{kind, value, winners: [{playerId, name}]}`. Kinds are `masterBluffer`, `truthDetective`, and `picturePerfect`. Positive maxima win; ties share the award. Practice and other phases send an empty array.
 - `players[].spectator` — mid-game watchers until promoted
-- `players[].isHost` — derived badge for the room host phone (sticky while connected; on disconnect, earliest joined connected non-spectator, else earliest joined connected)
+- `players[].isHost` — derived badge for the room host phone (the first host keeps the seat and regains it on reconnect; while they are away, earliest joined connected non-spectator, else earliest joined connected)
 
 Voting snapshots remain redacted: `isCorrect` is false for every public option, and fake authorship is hidden from other players and the display. A duplicate fake is sent as one option; each coauthor's own personalized snapshot marks that option as theirs so the controller can disable it, while the server independently rejects every coauthor's vote for it. A truth-matching guess never appears as a fake option.
 

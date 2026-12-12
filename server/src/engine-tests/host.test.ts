@@ -23,6 +23,17 @@ describe('host', () => {
     expect(isHost('p2', 3)).toBe(true);
   });
 
+  it('the first host gets the seat back when it reconnects', () => {
+    const room = new Room('HOST', 'display', 'host-token', 0);
+    room.upsertPlayer('p1', 'Ada', 1);
+    room.upsertPlayer('p2', 'Grace', 2);
+    room.markDisconnected('p1', 3);
+    expect(room.hostPlayerId).toBe('p2');
+    room.upsertPlayer('p1', 'Ada', 4);
+    expect(room.hostPlayerId).toBe('p1');
+    expect(room.playerCanControl('p2')).toBe(false);
+  });
+
   it('host succession uses join order not player id order', () => {
     const room = new Room('HOST', 'display', 'host-token', 0);
     room.upsertPlayer('p1', 'Ada', 1);
