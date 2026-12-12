@@ -36,9 +36,9 @@ interface SkribblView {
 }
 
 type Streamed =
-  | { kind: 'batch'; seq: number; id: number; color: string; size: number; points: Array<[number, number]> }
+  | { kind: 'batch'; seq: number; id: number; color: string; size: number; fill?: boolean; points: Array<[number, number]> }
   | { kind: 'clear'; seq: number }
-  | { kind: 'sync'; seq: number; strokes: Array<{ id: number; color: string; size: number; points: Array<[number, number]> }> };
+  | { kind: 'sync'; seq: number; strokes: Array<{ id: number; color: string; size: number; fill?: boolean; points: Array<[number, number]> }> };
 
 function useSkribblView(): SkribblView | null {
   const { snapshot } = useGame();
@@ -83,6 +83,7 @@ function LiveCanvas({ view }: { view: SkribblView }): React.JSX.Element {
             strokes: m.strokes.map((s) => ({
               color: s.color,
               size: s.size,
+              fill: s.fill,
               points: s.points.map(([x, y]) => ({ x, y }))
             }))
           });
@@ -104,7 +105,7 @@ function LiveCanvas({ view }: { view: SkribblView }): React.JSX.Element {
               const last = d.strokes[d.strokes.length - 1];
               return { ...d, strokes: [...d.strokes.slice(0, -1), { ...last, points: [...last.points, ...points] }] };
             }
-            return { ...d, strokes: [...d.strokes, { color: m.color, size: m.size, points }] };
+            return { ...d, strokes: [...d.strokes, { color: m.color, size: m.size, fill: m.fill, points }] };
           });
         }
       }),
@@ -184,6 +185,7 @@ function ArtistPad({ view }: { view: SkribblView }): React.JSX.Element {
             id,
             color: stroke.color,
             size: stroke.size,
+            fill: stroke.fill,
             points: stroke.points.slice(i, i + 64).map((p) => [p.x, p.y])
           }
         });

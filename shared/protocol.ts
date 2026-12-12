@@ -26,6 +26,8 @@ export interface Stroke {
   color: string;
   size: number;
   points: Point[];
+  /** Flood fill from the first point instead of drawing a line. */
+  fill?: boolean;
 }
 
 export interface DrawingDoc {
@@ -199,7 +201,9 @@ export type ClientMessage =
   | { type: 'setMode'; modeId: ModeId }
   | { type: 'updateModeSettings'; modeId: ModeId; settings: ModeSettings }
   | { type: 'modeAction'; action: string; payload?: unknown }
-  | { type: 'leaveRoom' };
+  | { type: 'leaveRoom' }
+  /** Host only: stop the game. `close` also shuts the room. */
+  | { type: 'endGame'; close: boolean };
 
 export type ServerMessage =
   | { type: 'roomCreated'; snapshot: RoomSnapshot; hostToken: string }
@@ -216,6 +220,7 @@ export type ServerMessage =
   | { type: 'pong'; nowMs: number }
   /** Live data from the running mode (for example drawing strokes), not part of any snapshot. */
   | { type: 'modeStream'; data: unknown }
+  | { type: 'roomClosed' }
   | { type: 'error'; code: string; message: string };
 
 export function isServerMessage(value: unknown): value is ServerMessage {
@@ -257,6 +262,8 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return isReactionBurst(value);
     case 'pong':
       return isFiniteNumber((value as { nowMs?: unknown }).nowMs);
+    case 'roomClosed':
+      return true;
     case 'modeStream':
       return 'data' in (value as object);
     case 'error':

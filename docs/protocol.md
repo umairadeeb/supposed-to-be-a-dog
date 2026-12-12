@@ -82,6 +82,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 | `sendReaction` | `emoji` (allowlisted) |
 | `heartbeat` | Keepalive |
 | `leaveRoom` | Leave |
+| `endGame` | `{ close }`; TV owner or host phone only. Returns everyone to the lobby, or with `close` deletes the room and sends `roomClosed` |
 
 ## Server → client (`ServerMessage`)
 
@@ -111,7 +112,7 @@ Presentation and game-award fields are additive. A client talking to an older se
 
 ## Drawings
 
-Drawings are compact vector stroke documents (`DrawingDoc`: width, height, strokes of color/size/points), not image data URLs. Limits above are enforced on the server; the pad also respects them in `client/src/drawing.ts`.
+Drawings are compact vector stroke documents (`DrawingDoc`: width, height, strokes of color/size/points), not image data URLs. A stroke with `fill: true` and two identical points is a flood fill from that spot; clients run it on the 1024×768 canvas. Limits above are enforced on the server; the pad also respects them in `client/src/drawing.ts`.
 
 ## Game modes (framework)
 
@@ -142,12 +143,12 @@ Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` w
 | Action | Payload | Who |
 |---|---|---|
 | `chooseWord` | `{ index }` | artist, choose stage |
-| `stroke` | `{ id, color, size, points: [[x, y], ...] }` | artist; same `id` as the last batch appends to that stroke |
+| `stroke` | `{ id, color, size, fill?, points: [[x, y], ...] }` | artist; same `id` as the last batch appends to that stroke |
 | `clear` | none | artist |
 | `guess` | `{ text }` | any other player, draw stage |
 | `sync` | none | anyone watching; asks for the stroke log |
 
-Server `modeStream` messages carry `{ kind: 'batch', seq, id, color, size, points }`, `{ kind: 'clear', seq }` or `{ kind: 'sync', seq, strokes }`. A client that sees a gap in `seq` sends `sync`.
+Server `modeStream` messages carry `{ kind: 'batch', seq, id, color, size, fill?, points }`, `{ kind: 'clear', seq }` or `{ kind: 'sync', seq, strokes }`. A client that sees a gap in `seq` sends `sync`.
 
 ### Prompt packs
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('serves the service worker as JavaScript with cache handling', async ({ request }) => {
   const response = await request.get('/sw.js');

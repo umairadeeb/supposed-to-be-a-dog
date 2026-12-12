@@ -115,7 +115,7 @@ describe('drawing utilities', () => {
       { ...drawing, height: CANVAS_HEIGHT - 1 },
       {
         ...drawing,
-        strokes: [{ ...drawing.strokes[0], color: '#abcdef' }]
+        strokes: [{ ...drawing.strokes[0], color: 'red' }]
       },
       {
         ...drawing,
@@ -480,7 +480,7 @@ describe('drawing utilities', () => {
   it('moves compact phone tools into a provided slot instead of covering the pad', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
       ({
-        matches: query === '(max-width: 699px)',
+        matches: query === '(max-width: 699px) and (orientation: portrait)',
         media: query,
         onchange: null,
         addListener: vi.fn(),

@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext, type Locator, type Page } from '@playwright/test';
 import {
   canvasHasInkNear,
   completeCurrentReveal,
@@ -326,7 +327,7 @@ test('large-phone lobby presents player-ready hierarchy without clipping', async
     await expectMinimumTouchTarget(ava.locator('.settings-preset').first());
     await expect(ava.locator('.settings-advanced')).toHaveCount(0);
     await expect(ava.getByText('Room Settings')).toHaveCount(0);
-    await expect(ava.getByRole('button', { name: 'Start Party' })).toBeDisabled();
+    await expect(ava.getByRole('button', { name: 'Start Party' })).toBeDisabled(); // one phone: not yet
     await expect(ava.getByRole('button', { name: 'Practice Drawing' })).toBeEnabled();
     await expect(ava.getByText('Waiting for players')).toHaveCount(0);
     await expect(ava.getByRole('button', { name: /Turn alerts (on|off)/ })).toHaveText('');
@@ -334,14 +335,14 @@ test('large-phone lobby presents player-ready hierarchy without clipping', async
       { width: 430, height: 932, isMobile: true }
     ]);
     await expect(ava.getByRole('button', { name: 'Practice Drawing' })).toHaveCount(0);
-    await expect(ava.getByText(/1 more|one more/i)).toBeVisible();
-    await expect(bo.getByText(/1 more|one more/i)).toHaveCount(0);
+    // Two phones are enough for Party now.
+    await expect(ava.getByRole('button', { name: 'Start Party' })).toBeEnabled();
     await expect(bo.getByText('Watch the TV.', { exact: true })).toBeVisible();
     await expect(ava.getByRole('button', { name: 'Edit name' })).toBeVisible();
     await expect(ava.locator('.players-panel')).toHaveCount(0);
     await expect(bo.locator('.players-panel')).toHaveCount(0);
     await expect(bo.locator('.player-lobby-card')).toBeVisible();
-    await expect(tv.getByRole('button', { name: 'Start from TV (fallback)' })).toHaveCount(0);
+    await expect(tv.getByRole('button', { name: 'Start from TV (fallback)' })).toHaveCount(1);
     await expectNoHorizontalOverflow(ava);
 
     const [cy] = await createPlayers(browser, contexts, appUrl, roomCode, ['Cy'], [

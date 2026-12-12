@@ -108,7 +108,7 @@ export function PlayerResults(): React.JSX.Element {
 }
 
 export function PlayerFinal(): React.JSX.Element {
-  const { snapshot, clientId, status, errorMessage, clearError, send } = useGame();
+  const { snapshot, clientId, status, errorMessage, clearError, send, startOver } = useGame();
   const [advancePending, setAdvancePending] = useState<ReplayAction | null>(null);
   const priorStatusRef = useRef(status);
   const scores = snapshot?.finalScores ?? [];
@@ -188,6 +188,9 @@ export function PlayerFinal(): React.JSX.Element {
           <p className="muted">{replay.guidance}</p>
         </GlassPanel>
       ) : null}
+      <Button variant="ghost" wide onClick={startOver}>
+        Leave room
+      </Button>
     </Shell>
   );
 }

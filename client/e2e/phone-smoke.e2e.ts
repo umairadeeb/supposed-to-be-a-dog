@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext } from '@playwright/test';
 import {
   REVEAL_COMPLETE_TIMEOUT_MS,
   collectDrawingPrompts,

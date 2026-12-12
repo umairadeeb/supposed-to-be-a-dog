@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type TestInfo } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext, type TestInfo } from '@playwright/test';
 import {
   assertAllWithinViewport,
   assertNoOverlaps,

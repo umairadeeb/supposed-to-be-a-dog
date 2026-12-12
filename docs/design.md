@@ -152,7 +152,7 @@ Animate only `transform` and `opacity`. The fake stamp and score arrivals are sh
 | `LookUpHero` | Up-arrow + own avatar for every look-up phone state |
 | `Deadline` | Large countdown on TV (`#deadline-text`). Drawing phones keep a clock; guessing and voting phones do not — the TV holds time. |
 | `QrCode` | Join QR |
-| `DrawingPadHost` | Mounts stroke pad (1024×768 logical). Phone tools are an icon plus ink swatch; idle stroke count stays off the art. |
+| `DrawingPadHost` | Mounts stroke pad (1024×768 logical). Phone tools (colours, the browser's colour picker with the last four picks, bucket fill, brush, undo, clear) sit behind an icon plus ink swatch; idle stroke count stays off the art. |
 | `ReactionBar` | Ephemeral emoji reactions |
 | `ProgressPanel` | Submission progress for display |
 | `ShowResults` | Server-timed TV tally, fake spotlight, truth, and standings |
@@ -164,3 +164,7 @@ Do / Don't:
 - Do keep phone controls thumb-sized.
 - Don't clutter the first viewport with stats strips or chip clouds.
 - Don't use purple accent or cream paper textures.
+
+## Phone drawing: landscape only
+
+While a drawing pad is mounted, `html.has-draw-pad` is set and `client/src/design/landscape.css` applies. An upright phone shows a "Turn your phone sideways to draw" cover. A sideways phone shows the canvas full height, a small prompt and clock chip, one menu button (colors, brush size, undo, clear, full screen) and Submit once there is ink. The first tap asks for full screen; leaving it from the menu is remembered for the session. iPhone Safari has no full screen for web pages, so it only applies when the game is installed to the home screen. Older e2e flows switch the cover off (`client/e2e/fixtures.ts`); `landscape.e2e.ts` tests the real behaviour.

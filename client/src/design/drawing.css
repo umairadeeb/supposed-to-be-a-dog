@@ -154,3 +154,19 @@
 .submit-dock .btn--primary {
   min-height: var(--touch);
 }
+
+/* The browser's own color picker, shaped like a swatch with a rainbow ring. */
+input.swatch-picker {
+  padding: 3px;
+  cursor: pointer;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+
+input.swatch-picker::-webkit-color-swatch-wrapper {
+  padding: 4px;
+}
+
+input.swatch-picker::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}

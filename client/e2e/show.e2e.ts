@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext } from '@playwright/test';
 import { defaultRoomSettings, type RoomSnapshot } from '../src/protocol';
 import { createPlayers, drawStroke, startParty, waitForGuessers, makeAppUrl, assertAllWithinViewport } from './helpers';
 
