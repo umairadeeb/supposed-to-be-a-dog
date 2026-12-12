@@ -6,7 +6,7 @@
 - [x] 1.2 Shared `sanitizeText` and step item types (`text`, `drawing`, `blank`, `autoText`) in `shared/`. Verify: schema and sanitize tests (control chars, length, whitespace).
 - [x] 1.3 Mode state machine: start stage, alternating steps, deadlines, placeholders, disconnect skip, reconnect snapshot. Verify: fake-clock tests for never-submit, reconnect mid-step, host leaves, late joiner is spectator, 3 and 20 players.
 - [x] 1.4 Presets `drawAndGuess` and `whispers` with distinct limits and prompts. Verify: tests per preset.
-- [x] 1.5 (favourite vote not built) `revealItems` in chain order; optional favourite vote. Verify: reveal order test with placeholders.
+- [x] 1.5 `revealItems` in chain order, then a favourite vote (one vote per player, not their own chain; 100 points to each real author per vote; `voteSeconds` 0 skips it). Verify: reveal order test with placeholders.
 
 ## 2. Client
 

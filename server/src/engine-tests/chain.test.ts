@@ -72,7 +72,88 @@ describe('chain game', () => {
     // The reveal is stepped by the host only.
     expectEngineError(() => room.modeAction('p2', 'revealSkip', {}, 50), 'unauthorized');
     for (let i = 0; i < 9; i += 1) room.handleStartOrAdvance(50 + i);
+    expect(view(room, 'p1').stage).toBe('vote');
+    expect(room.phase).toBe('inGame');
+    // Everyone votes (nobody for their own chain), which ends the game.
+    room.modeAction('p1', 'vote', { chain: 1 }, 70);
+    room.modeAction('p2', 'vote', { chain: 0 }, 70);
+    room.modeAction('p3', 'vote', { chain: 0 }, 70);
     expect(room.phase).toBe('finalScores');
+  });
+
+  describe('favourite vote', () => {
+    function toVote(count = 3, settings: Record<string, unknown> = {}): Room {
+      const room = chainRoom(count, settings);
+      for (let step = 0; step < count; step += 1) submitStep(room, count, 20 + step);
+      room.modeAction('p1', 'revealSkip', {}, 50);
+      return room;
+    }
+    const score = (room: Room, id: string): number => room.players.get(id)?.score ?? 0;
+
+    it('lists each chain by its first and last word, hiding drawings', () => {
+      const room = toVote();
+      const v = view(room, 'p2');
+      expect(v).toMatchObject({ stage: 'vote', total: 3, voted: 0, mine: null, ownChain: 1, canControl: false });
+      expect(v.chains[0]).toMatchObject({ index: 0, ownerName: 'P1', first: 'word from p1' });
+      expect(v.chains[0].last).toMatch(/^word from/);
+      expect(JSON.stringify(v.chains)).not.toContain('strokes');
+      expect(room.modeView(null, 'display')).toMatchObject({ stage: 'vote', mine: null, ownChain: null });
+    });
+
+    it('rejects own chain, bad chains and votes outside the vote', () => {
+      const room = toVote();
+      expectEngineError(() => room.modeAction('p1', 'vote', { chain: 0 }, 60), 'own_guess');
+      expectEngineError(() => room.modeAction('p1', 'vote', { chain: 3 }, 60), 'invalid_message');
+      expectEngineError(() => room.modeAction('p1', 'vote', { chain: 'x' }, 60), 'invalid_message');
+      expectEngineError(() => room.modeAction('p1', 'vote', { chain: 1.5 }, 60), 'invalid_message');
+      const early = chainRoom(3);
+      expectEngineError(() => early.modeAction('p1', 'vote', { chain: 1 }, 20), 'invalid_phase');
+    });
+
+    it('lets a voter change their vote until the vote closes, and a spectator cannot vote', () => {
+      const room = toVote();
+      room.upsertPlayer('late', 'Late', 55);
+      expectEngineError(() => room.modeAction('late', 'vote', { chain: 0 }, 60), 'spectator');
+      room.modeAction('p1', 'vote', { chain: 1 }, 60);
+      room.modeAction('p1', 'vote', { chain: 2 }, 61);
+      expect(view(room, 'p1')).toMatchObject({ voted: 1, mine: 2 });
+    });
+
+    it('pays every real author of a voted chain once per vote, and skips placeholders', () => {
+      const room = toVote();
+      room.modeAction('p2', 'vote', { chain: 0 }, 60);
+      room.modeAction('p3', 'vote', { chain: 0 }, 60);
+      room.modeAction('p1', 'vote', { chain: 2 }, 60);
+      // Every chain has one item from each of the 3 players, so each vote pays all three.
+      expect(room.phase).toBe('finalScores');
+      expect(['p1', 'p2', 'p3'].map((id) => score(room, id))).toEqual([300, 300, 300]);
+    });
+
+    it('closes at the deadline and the host can end it early', () => {
+      const room = toVote();
+      room.modeAction('p2', 'vote', { chain: 0 }, 60);
+      room.advanceIfExpired(50 + 30_000 + 1);
+      expect(room.phase).toBe('finalScores');
+      expect(score(room, 'p1')).toBe(100);
+      const early = toVote();
+      early.handleStartOrAdvance(60);
+      expect(early.phase).toBe('finalScores');
+    });
+
+    it('ends when the players who have not voted disconnect', () => {
+      const room = toVote();
+      room.modeAction('p1', 'vote', { chain: 1 }, 60);
+      room.markDisconnected('p2', 61);
+      room.markDisconnected('p3', 61);
+      room.advanceIfReady(62);
+      expect(room.phase).toBe('finalScores');
+    });
+
+    it('skips the vote when voteSeconds is 0', () => {
+      const room = toVote(3, { voteSeconds: 0 });
+      expect(room.phase).toBe('finalScores');
+      expect(score(room, 'p1')).toBe(0);
+    });
   });
 
   it('shows the start word first, then reveals one item at a time', () => {

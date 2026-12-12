@@ -42,7 +42,12 @@ test('three phones play Draw Chain with no TV: create, play, reveal', async ({ b
     for (let i = 0; i < 9; i += 1) {
       await host.getByRole('button', { name: i === 8 ? 'Finish' : 'Next' }).click();
     }
+    // Everyone votes for a favourite chain (never their own); that ends the game and scores it.
+    for (const page of phones) {
+      await page.locator('.chain-vote-list button:not([disabled])').first().click();
+    }
     await expect(host.getByText('That was the chain.')).toBeVisible();
+    await expect(host.getByText('— 300').first()).toBeVisible();
     await expect(guests[0].getByText('That was the chain.')).toBeVisible();
   } finally {
     await Promise.all(contexts.map((context) => context.close()));

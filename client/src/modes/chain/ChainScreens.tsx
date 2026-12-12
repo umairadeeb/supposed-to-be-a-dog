@@ -38,6 +38,15 @@ type ChainView =
       index: number;
       count: number;
       canControl: boolean;
+    }
+  | {
+      stage: 'vote';
+      chains: Array<{ index: number; ownerName: string; first: string | null; last: string | null }>;
+      voted: number;
+      total: number;
+      mine: number | null;
+      ownChain: number | null;
+      canControl: boolean;
     };
 
 function useChainView(): ChainView | null {
@@ -95,6 +104,50 @@ function Reveal({ view, controls }: { view: Extract<ChainView, { stage: 'reveal'
         </div>
       ) : controls ? (
         <p className="muted">The host steps through the reveal.</p>
+      ) : null}
+    </GlassPanel>
+  );
+}
+
+function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>; controls: boolean }) {
+  const { send } = useGame();
+  const canVote = controls && view.ownChain !== null;
+  return (
+    <GlassPanel className="chain-vote">
+      <div className="turn-header">
+        <h2>Vote for your favourite chain</h2>
+        <Deadline />
+      </div>
+      <p className="muted" role="status">
+        {view.voted} of {view.total} voted
+        {canVote ? ' · you can change your vote until time is up' : ''}
+      </p>
+      <ul className="chain-vote-list">
+        {view.chains.map((chain) => {
+          const own = chain.index === view.ownChain;
+          const picked = chain.index === view.mine;
+          return (
+            <li key={chain.index}>
+              <Button
+                type="button"
+                variant={picked ? 'primary' : 'secondary'}
+                wide
+                disabled={!canVote || own}
+                aria-pressed={picked}
+                onClick={() => send({ type: 'modeAction', action: 'vote', payload: { chain: chain.index } })}
+              >
+                {chain.first ?? '…'}
+                {chain.last ? ` → ${chain.last}` : ''}
+                <span className="muted"> · started by {chain.ownerName}{own ? ' (yours)' : ''}</span>
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      {controls && view.canControl ? (
+        <Button variant="ghost" onClick={() => send({ type: 'startGame' })}>
+          End vote now
+        </Button>
       ) : null}
     </GlassPanel>
   );
@@ -203,6 +256,13 @@ export function ChainPlayer(): React.JSX.Element {
   if (!view) {
     return <Shell title="Draw Chain"><GlassPanel /></Shell>;
   }
+  if (view.stage === 'vote') {
+    return (
+      <Shell title="Draw Chain">
+        <Vote view={view} controls />
+      </Shell>
+    );
+  }
   if (view.stage === 'reveal') {
     return (
       <Shell title="Draw Chain">
@@ -241,6 +301,13 @@ export function ChainDisplay(): React.JSX.Element {
   }
   if (!view) {
     return <Shell title="Draw Chain"><GlassPanel /></Shell>;
+  }
+  if (view.stage === 'vote') {
+    return (
+      <Shell title="Draw Chain">
+        <Vote view={view} controls={false} />
+      </Shell>
+    );
   }
   if (view.stage === 'reveal') {
     return (
