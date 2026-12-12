@@ -17,7 +17,7 @@ From `shared/protocol.ts` (defaults and limits):
 |----------|-------|-------|
 | `CANVAS_WIDTH` × `CANVAS_HEIGHT` | 1024 × 768 | Logical stroke canvas |
 | `MAX_PLAYERS` | 20 | Includes spectators |
-| `MIN_PLAYERS` | 3 | Party start; Practice requires exactly 1 phone |
+| `MIN_PLAYERS` | 2 | Party start; Practice requires exactly 1 phone |
 | `DEFAULT_TOTAL_ROUNDS` | 2 | Range 1–3; Practice always uses one round |
 | `DEFAULT_DRAW_SECONDS` | 75 | Range 45–120 |
 | `DEFAULT_GUESS_SECONDS` | 30 | Range 20–60 |
