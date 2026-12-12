@@ -45,6 +45,7 @@ import type {
   VotingOption
 } from '../../shared/protocol';
 import { promptPackPrompts, SAFE_PROMPTS } from './prompts';
+import { wordsFor } from './words';
 import { PACK_MAX_ENTRIES, PACK_MIN_ENTRIES, cleanPack } from '../../shared/packs';
 import { getServerPack, listServerPacks } from './packs';
 import { DEFAULT_MODE_ID, MODES, defaultModeSettings, isModeId, modeMeta, normalizeModeSettings } from '../../shared/modes';
@@ -580,6 +581,7 @@ export class Room {
       player: (id) => this.players.get(id),
       isHost: (id) => this.hostPlayerId === id,
       prompts: () => this.promptPool(SAFE_PROMPTS),
+      words: (level) => this.promptPool(wordsFor(level)),
       addScore: (id, points) => {
         const player = this.players.get(id);
         if (player) player.score += points;

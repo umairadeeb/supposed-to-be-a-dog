@@ -97,18 +97,20 @@ export class SkribblGame implements ModeGame {
   private readonly rounds: number;
   private readonly drawMs: number;
   private readonly hints: boolean;
+  private readonly level: string;
   private pool: string[];
 
   constructor(private host: ModeHost, settings: ModeSettings) {
     this.rounds = Number(settings.rounds);
     this.drawMs = Number(settings.drawSeconds) * 1000;
     this.hints = settings.hints !== false;
+    this.level = typeof settings.difficulty === 'string' ? settings.difficulty : 'easy';
     this.totalRounds = this.rounds;
     this.pool = this.usableWords();
   }
 
   private usableWords(): string[] {
-    return shuffle(this.host.prompts().filter((w) => w.length >= 3 && w.length <= 30));
+    return shuffle(this.host.words(this.level).filter((w) => w.length >= 3 && w.length <= 30));
   }
 
   participants(): string[] {

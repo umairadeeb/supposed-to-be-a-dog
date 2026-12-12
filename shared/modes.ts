@@ -36,6 +36,18 @@ export const MODES: readonly ModeMeta[] = [
     minPlayers: 2,
     maxPlayers: 20,
     settings: [
+      {
+        key: 'difficulty',
+        label: 'Words',
+        type: 'select',
+        options: [
+          { value: 'easy', label: 'Easy (for kids)' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'hard', label: 'Hard' },
+          { value: 'mixed', label: 'Mixed' }
+        ],
+        default: 'easy'
+      },
       { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 5, step: 1, default: 2 },
       { key: 'drawSeconds', label: 'Drawing time', type: 'number', min: 30, max: 180, step: 10, default: 80, unit: 's' },
       { key: 'hints', label: 'Letter hints', type: 'boolean', default: true }
