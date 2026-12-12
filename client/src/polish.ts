@@ -1,6 +1,6 @@
 import type { GamePhase, RoundResult, ScoreEntry } from './protocol';
 
-/** Party mode starts at three; the lobby offers a separate unscored solo Practice action. */
+/** Party mode starts at two; the lobby offers a separate unscored solo Practice action. */
 export const RECOMMENDED_PARTY_SIZE = 3;
 
 type RoundOutcomeInput = Pick<
@@ -117,6 +117,8 @@ export function playerActionHint(phase: GamePhase, isArtist: boolean): string {
       return 'Watch who got cooked. Next drawing is loading.';
     case 'finalScores':
       return 'Cheer the podium. Yell for one more round.';
+    case 'inGame':
+      return 'Follow your phone — the game is on.';
     default: {
       const _exhaustive: never = phase;
       return _exhaustive;

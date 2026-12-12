@@ -1,6 +1,6 @@
 # Deployment
 
-The Rust server serves the built client from `client/dist`. Static-only hosting is not enough: gameplay requires the WebSocket server.
+The server serves the built client from `client/dist`. Static-only hosting is not enough: gameplay requires the WebSocket server.
 
 ## Environment variables
 
@@ -8,6 +8,8 @@ The Rust server serves the built client from `client/dist`. Static-only hosting 
 |----------|---------|-----------------|
 | `SUPPOSED_DOG_BIND` | Listen address | `127.0.0.1:3000` locally; Docker sets `0.0.0.0:3000` |
 | `SUPPOSED_DOG_STATIC_DIR` | Built client directory | `client/dist` (Docker: `/app/client/dist`) |
+| `SUPPOSED_DOG_ALLOWED_ORIGINS` | Optional comma-separated list of extra browser origins allowed to open a WebSocket. Same-origin only when unset | Needed only if the page and server are on different origins |
+| `SUPPOSED_DOG_TRUST_PROXY` | Set to `1` to take the client address from `X-Forwarded-For` for join and room-creation throttling | Set behind a reverse proxy, otherwise all players share the proxy address |
 | `DRAW_PARTY_BIND`, `DRAW_PARTY_STATIC_DIR` | Legacy names, read only when the matching `SUPPOSED_DOG_*` variable is unset | Remove once deployments use the new names |
 | `RAILWAY_GIT_COMMIT_SHA` / `GIT_SHA` | Health `gitSha` | Optional |
 | `RAILWAY_GIT_BRANCH` / `GIT_BRANCH` | Health `gitBranch` | Optional |
@@ -26,15 +28,15 @@ E2E helpers (client scripts, not the game server):
 ```bash
 npm --prefix client ci
 npm --prefix client run build
-cargo build --manifest-path server/Cargo.toml --release
-SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
+npm --prefix server run build
+SUPPOSED_DOG_STATIC_DIR=client/dist node server/dist/server.mjs
 ```
 
 Open `http://localhost:3000` for the TV display. Phones use the QR/code or `/join/:roomCode`.
 
 ## Docker
 
-Root `Dockerfile` builds the client (Node 22), builds the release server (Rust), and runs with:
+Root `Dockerfile` builds the client (Node 22), bundles the Node server with esbuild, and runs `node server.mjs` as the non-root `node` user with:
 
 - `SUPPOSED_DOG_STATIC_DIR=/app/client/dist`
 - `SUPPOSED_DOG_BIND=0.0.0.0:3000`
@@ -71,15 +73,19 @@ curl https://<your-service>/api/health
 E2E_BASE_URL=https://<your-service> npm run e2e
 ```
 
-GitHub Actions runs formatting, clippy, Rust tests, client typecheck/Vitest/build, and Playwright on pull requests and pushes to `main`.
+GitHub Actions runs server and client typecheck/Vitest, client build, and Playwright on pull requests and pushes to `main`.
 
 ## Load check (TypeScript server)
 
 `scripts/soak/soak.mjs` plays full games with bots against a running server:
 
 ```bash
-cd server-ts && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
+cd server && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
 SERVER_PID=$! node scripts/soak/soak.mjs ws://127.0.0.1:3198/ws 5 8
 ```
 
 Measured on a laptop (Node 26, macOS), 5 rooms of 8 bots each, one full round with dense drawings (40 strokes of 150 points per player): 74 s wall time, **peak RSS about 260 MB**, **about 3.4 s CPU** in total. Treat the RSS as an upper bound: V8 does not collect garbage eagerly when memory is free. If the host is tight on memory, cap the heap with `NODE_OPTIONS=--max-old-space-size=128`.
+
+## Server prompt packs (optional)
+
+Note for the deployment repository. Set `SUPPOSED_DOG_PACKS_DIR` to a directory of `.txt` files (one prompt per line) or `.json` files (an array of strings). The server reads direct children at start, up to 50 files of at most 32 KB each, with at least 10 entries and 60 characters per entry; symlinks, folders and other extensions are skipped, and problems are logged by file name only. Each pack appears to hosts as `server:<file name>`. Edit the file and restart to change a pack. Unset means no change. Example read-only mount: `-v /srv/dog-packs:/packs:ro -e SUPPOSED_DOG_PACKS_DIR=/packs`.

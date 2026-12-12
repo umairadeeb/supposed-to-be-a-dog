@@ -1,6 +1,6 @@
 # Architecture
 
-It's Supposed to Be a Dog is a TV display + phone controllers party game. The Rust server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
+It's Supposed to Be a Dog is a TV display + phone controllers party game. The server is authoritative for rooms, phases, deadlines, scoring, reconnects, and cleanup. The Vite + TypeScript client renders TV/player UI, captures drawings, validates server messages, and stages some presentation polish.
 
 See also: [protocol.md](protocol.md) for the wire contract.
 
@@ -8,14 +8,14 @@ See also: [protocol.md](protocol.md) for the wire contract.
 
 | Concern | Owner |
 |---------|-------|
-| Room lifecycle, host token, roster, settings | Server (`server/src/engine.rs`, `server/src/main.rs`) |
+| Room lifecycle, host token, roster, settings | Server (`server/src/engine.ts`, `server/src/app.ts`) |
 | Phase transitions and deadlines | Server engine |
 | Prompt assignment and scoring | Server engine |
 | Reconnect / dropout progress rules | Server engine |
-| WebSocket auth, static serving, `/api/health` | Server (`server/src/main.rs`) |
+| WebSocket auth, static serving, `/api/health` | Server (`server/src/app.ts`) |
 | TV/phone rendering and drawing input | Client |
-| Protocol guards (reject unknown/malformed) | Client (`client/src/protocol.ts`) |
-| Results schedule and Continue unlock | Server (`server/src/show.rs`); client renders the current server-timed beat |
+| Protocol guards (reject unknown/malformed) | Client (`shared/protocol.ts`); server inbound schema (`server/src/messages.ts`) |
+| Results schedule and Continue unlock | Server (`server/src/show.ts`); client renders the current server-timed beat |
 | PWA shell cache (not `/api/*` or `/ws`) | Client (`client/public/sw.js`) |
 
 Do not reintroduce peer-to-peer room authority or client-owned phase transitions. The display may request Continue early during Results; the engine still owns whether and when the phase advances.
@@ -35,7 +35,7 @@ stateDiagram-v2
   FinalScores --> Drawing: Party / Practice replay
 ```
 
-1. **Lobby** — display creates room + QR/code; phones join; the host phone picks a pace and prompt pack. Party requires three connected phones; one phone can explicitly start unscored Practice.
+1. **Lobby** — display creates room + QR/code; phones join; the host phone picks a pace and prompt pack. Party requires two connected phones; one phone can explicitly start unscored Practice.
 2. **Drawing** — each connected non-spectator draws an assigned prompt and submits once they have ink.
 3. **Guessing** — one drawing at a time; non-artist players submit titles; reactions allowed. The server accepts every sanitized title without revealing whether it matches the truth or another player's title.
 4. **Voting** — non-artists pick the real prompt; artist watches; reactions allowed. A normalized truth match is omitted from the fake list and becomes that player's locked correct vote. Normalized duplicate fakes share one option, and every coauthor is blocked from voting for it. If no fake remains, the server skips the trivial truth-only ballot: truth matchers keep their locked correct votes, non-submitters receive no vote, and a turn with no guesses awards nothing.
@@ -46,7 +46,7 @@ During Drawing, Guessing, or Voting, the display or host phone may extend the cu
 
 ## Scoring (engine)
 
-Values live in `server/src/engine.rs` (`finish_voting`):
+Values live in `server/src/engine.ts` (`finish_voting`):
 
 | Event | Points |
 |-------|--------|
@@ -70,7 +70,7 @@ Every award also produces a typed causal score event. Per-player event sums equa
 - Player re-join sets `connected: true`; display re-attach re-registers the display via host token. Heartbeats are keepalive only (`Pong`); they do not flip `connected`.
 - While visible, clients reconnect after 45 seconds without valid inbound traffic, including a stalled connection handshake. Hidden tabs pause this watchdog. Returning to the foreground or coming online sends an immediate heartbeat with a five-second reply window; repeated events share one probe. Recovery uses the existing reconnect backoff, identity, and turn drafts without auto-submitting.
 - During a pending join or retry, **Change room** cancels the socket and retry and returns the editable form with the name retained. Terminal session errors settle the attempt, clear the pending room and drafts, and show the appropriate other-tab or original-device guidance. They preserve the device identity and session token.
-- The first connected phone is the room host (`players[].isHost`) and may change lobby settings, start the game, add 30 seconds to a timed turn, Continue results, or Play Again. Host is sticky while that player stays connected; if they disconnect, the engine promotes the earliest-joined connected non-spectator, otherwise the earliest-joined connected player. The client renders the +30 control only on the host phone. The TV display remains server-authorized as an optional remote / e2e fallback, but party play should not require a TV remote after the room code appears.
+- The first connected phone is the room host (`players[].isHost`) and may change lobby settings, start the game, add 30 seconds to a timed turn, Continue results, or Play Again. Host is sticky while that player stays connected; if they disconnect for a while, the engine hands the seat to someone else, but the first host takes it back when they reconnect. While the first host is away, the engine promotes the earliest-joined connected non-spectator, otherwise the earliest-joined connected player. The client renders the +30 control only on the host phone. The TV display remains server-authorized as an optional remote / e2e fallback, but party play should not require a TV remote after the room code appears.
 - If a display reconnects to an expired room (`room_not_found`), the client clears the stale host token and creates a fresh lobby.
 - A between-round Results deadline that cannot advance because every player is disconnected becomes quiescent instead of retrying and logging every maintenance tick. A returning player re-arms the transition deadline; without one, failed deadline work does not refresh activity and the fully disconnected room remains eligible for normal TTL cleanup.
 - Player controllers may keep one optional, tab-scoped `sessionStorage` draft for the current Drawing or Guessing turn. Drafts expire after 5 minutes, are capped at 1 MiB, and are bound to room, player, phase, and server turn (plus artist for guesses). Votes are never cached, drafts are never auto-submitted, and a draft never becomes pending server state. An authoritative snapshot that shows acceptance, a phase/turn/artist or identity mismatch, or an explicit room/session exit clears the draft.
@@ -79,7 +79,7 @@ Every award also produces a typed causal score event. Per-player event sums equa
 
 ## Spectators and seat limits
 
-- `MAX_PLAYERS` (8) includes spectators. Late joiners still consume a seat.
+- `MAX_PLAYERS` (20) includes spectators. Late joiners still consume a seat.
 - A new identity joining a full fresh lobby (round zero, no suspended drawing retry) may reclaim one seat whose player has been disconnected for at least 60 seconds. The longest-disconnected player is replaced first, with join time then player ID breaking ties. Reconnects clear that private disconnect timestamp; repeat disconnect notifications do not restart it. Available-capacity lobbies and active games retain their seats, and suspended retries keep their existing assignment-replacement rules.
 - Mid-game joiners arrive as `PlayerPublic.spectator: true` until the next drawing round, when the engine promotes them. A replacement waiting on a suspended blank-drawing retry remains a spectator only while that retry is preserved; abandoning it promotes connected replacements in the resulting fresh lobby.
 - Practice never promotes a late joiner during that game; it remains a one-player drawing round.
@@ -110,14 +110,45 @@ Display audio uses locally authored Web Audio arrangements and short effects. Br
 
 | Area | Path |
 |------|------|
-| Room/phase/scoring | `server/src/engine.rs` |
-| Engine unit tests | `server/src/engine/tests/` |
-| Reveal schedule / awards | `server/src/show.rs` |
-| Prompt packs | `server/src/prompts.rs` |
-| HTTP/WS/static/health | `server/src/main.rs` |
-| Protocol types | `server/src/protocol.rs`, `client/src/protocol.ts` |
+| Room/phase/scoring | `server/src/engine.ts` |
+| Engine unit tests | `server/src/engine-tests/` |
+| Reveal schedule / awards | `server/src/show.ts` |
+| Prompt packs | `server/src/prompts.ts` |
+| HTTP/WS/static/health | `server/src/app.ts` |
+| Protocol types | `shared/protocol.ts`, `shared/constants.ts`, `server/src/messages.ts` |
 | Client WS + state | `client/src/app/GameProvider.tsx` |
 | Pending rename recovery | `client/src/pending-rename-cache.ts` |
 | Phase router | `client/src/app/App.tsx` |
 | Display / player screens | `client/src/views/` |
 | Drawing pad | `client/src/drawing.ts` |
+
+## Game modes
+
+A room runs one **mode**. `shared/modes.ts` lists the modes and their host-editable settings; `modeId` and `modeSettings` ride in every snapshot.
+
+- **Drawful** (`modeId: "drawful"`, default) is built into `Room` (`server/src/engine.ts`) and keeps its own phases (`drawing`, `guessing`, `voting`, `results`, `finalScores`), settings and scoring.
+- **Every other mode** implements `ModeGame` (`server/src/modes/types.ts`) and registers in `server/src/modes/registry.ts`. The room core keeps seats, host, reconnect, spectators, deadlines and cleanup. While a mode game runs, the room phase is `inGame` (then `finalScores`); the mode reports its own stage in `modeView`.
+- `modeView` is built per viewer (`Room.modeView(viewerId, role)`), so a secret word or unfinished drawing never reaches a client that must not see it.
+- Mode messages: `setMode`, `updateModeSettings` (host or display, lobby only) and `modeAction` (any active player, mode defined).
+- A mode that throws an unexpected error ends only that room's game: the room returns to the lobby and everyone gets a `game_failed` error.
+- Client: `client/src/modes/ModeScreen.tsx` maps `modeId` to its Player and Display screens; `ModePicker` is the host's mode and settings control (hidden while only one mode exists).
+
+To add a mode: see `.ai/workflows.yaml` (`add_game_mode`).
+
+## Rooms without a shared screen
+
+A phone can create a room (`createRoom` with `hostScreen`). It becomes host and no host token exists. A screen can attach later at `/tv/CODE` by room code alone as a view-only display: it holds no seat and cannot control the game. Display-created rooms keep the host-token flow. Join attempts are throttled per source address, room creation is limited per minute, and at most 200 rooms exist at once. Room codes stay four letters; throttling replaces longer codes.
+
+`server/src/modes/reveal.ts` provides `RevealCursor`, which modes use to step through reveal items with host back/skip and an optional auto-advance timer.
+
+## Draw Chain mode
+
+`server/src/modes/chain.ts` runs the chain game. At step `s` the player in seat `p` works on chain `(p - s) mod n`, so nobody repeats a chain or gets their own after step 0. Step 0 is text, odd steps are drawings, even steps describe the previous drawing. Steps are capped at the player count. A player who misses a step leaves a placeholder (`blank` or `autoText`). The reveal walks every chain with a `RevealCursor`; the host steps with the normal continue button (`startGame`) or `revealBack` / `revealSkip` mode actions, and an optional timer advances it. Presets: `drawAndGuess` (40 characters, suggested start word) and `whispers` (120 characters). After the reveal comes a favourite vote (`voteSeconds`, default 30, 0 skips it). Each player votes for one chain except the one they started, using the `vote` mode action, and can change their vote until it closes. The vote ends when every connected player has voted, at the deadline, or when the host presses continue. Each vote gives every real author in the chosen chain 100 points (`POINTS_PER_VOTE`); placeholders earn nothing. During the reveal each player may also star up to 3 items (`star` mode action with the item index; toggles; never your own, only items already shown). Each star gives that item's author 50 points (`POINTS_PER_STAR`). The vote list shows each chain's first and last word, not its drawings, to keep the snapshot small.
+
+## Live Draw mode (skribbl-style)
+
+`server/src/modes/skribbl.ts`. Each player is the artist once per round. A turn has three stages: the artist picks one of three words (15 s, random pick on timeout), drawing with a deadline, and a six-second summary. Strokes are relayed with the `modeStream` server message (not part of any snapshot): the artist sends `stroke` batches (at most 64 points, 20 batches a second, 6000 points and 300 strokes a turn, coordinates inside 1024x768) and `clear`; the server keeps the turn's stroke log, numbers every change with `seq`, and answers a `sync` action (any viewer, including the TV) with the whole log. Guesses are normalised (accents, case, spacing, punctuation); a correct guess is shown to others only as "got it"; near misses (one letter off, words of 5+ letters) are private. Hint letters appear at 40% and 70% of the time, never more than half. Scoring constants and formulas are at the top of the file. The artist is skipped if offline at turn start and the turn ends after a 10 second absence. Strokes show on guessers' screens when the artist lifts the pen, not mid-stroke.
+
+## Prompt packs
+
+`Room.promptPool(builtin)` returns the room's prompts: the chosen custom or server pack, plus the built-in list when mixed in. Drawful uses it for its prompt draw, and every other mode reads `ModeHost.prompts()`. Validation is in `shared/packs.ts`; server packs load in `server/src/packs.ts`.

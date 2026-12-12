@@ -1,23 +1,23 @@
 # Protocol
 
-Wire contract between the Rust server and TypeScript client. **Edit both sides** when changing messages or constants:
+Wire contract between the server and TypeScript client. **Edit both sides** when changing messages or constants:
 
-- `server/src/protocol.rs`
-- `client/src/protocol.ts` (types + runtime guards)
+- `shared/protocol.ts`
+- `server/src/messages.ts` (inbound message schema)
 
-JSON uses `camelCase` field names (`serde(rename_all = "camelCase")`). Message enums are tagged with `"type"`.
+JSON uses `camelCase` field names. Messages are tagged with `"type"`. Limits live in `shared/constants.ts`.
 
-After protocol changes, update this doc and run client typecheck/tests plus `cargo test`.
+After protocol changes, update this doc and run client typecheck/tests plus `npm --prefix server test`.
 
 ## Gameplay constants
 
-From `server/src/protocol.rs` (defaults and limits):
+From `shared/protocol.ts` (defaults and limits):
 
 | Constant | Value | Notes |
 |----------|-------|-------|
 | `CANVAS_WIDTH` × `CANVAS_HEIGHT` | 1024 × 768 | Logical stroke canvas |
-| `MAX_PLAYERS` | 8 | Includes spectators |
-| `MIN_PLAYERS` | 3 | Party start; Practice requires exactly 1 phone |
+| `MAX_PLAYERS` | 20 | Includes spectators |
+| `MIN_PLAYERS` | 2 | Party start; Practice requires exactly 1 phone |
 | `DEFAULT_TOTAL_ROUNDS` | 2 | Range 1–3; Practice always uses one round |
 | `DEFAULT_DRAW_SECONDS` | 75 | Range 45–120 |
 | `DEFAULT_GUESS_SECONDS` | 30 | Range 20–60 |
@@ -61,7 +61,7 @@ Important fields:
 - `resultPresentation` — Results-only schedule: `startedAtMs`, `tallyAtMs`, `spotlightAtMs`, `truthAtMs`, `scoresAtMs`, `continueAtMs`, and nullable `spotlightOptionId`. Times are absolute server milliseconds. The chosen fake has the most votes, with ballot order breaking ties. No fooled votes means no spotlight; truth and subsequent beats move earlier by 20% of `resultsSeconds`. `deadlineMs` remains the actual end of Results. `startGame` before `continueAtMs` returns `results_locked`.
 - `gameAwards` — Final Scores-only array of `{kind, value, winners: [{playerId, name}]}`. Kinds are `masterBluffer`, `truthDetective`, and `picturePerfect`. Positive maxima win; ties share the award. Practice and other phases send an empty array.
 - `players[].spectator` — mid-game watchers until promoted
-- `players[].isHost` — derived badge for the room host phone (sticky while connected; on disconnect, earliest joined connected non-spectator, else earliest joined connected)
+- `players[].isHost` — derived badge for the room host phone (the first host keeps the seat and regains it on reconnect; while they are away, earliest joined connected non-spectator, else earliest joined connected)
 
 Voting snapshots remain redacted: `isCorrect` is false for every public option, and fake authorship is hidden from other players and the display. A duplicate fake is sent as one option; each coauthor's own personalized snapshot marks that option as theirs so the controller can disable it, while the server independently rejects every coauthor's vote for it. A truth-matching guess never appears as a fake option.
 
@@ -69,7 +69,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 
 | Type | Purpose |
 |------|---------|
-| `createRoom` | Display creates a room |
+| `createRoom` | Display creates a room, or a phone creates one with optional `name` and `hostScreen`; the phone becomes host and the reply carries an empty `hostToken` |
 | `joinRoom` | Player joins with `roomCode` + `name` |
 | `setName` | Rename player with a UUID `requestId` (no server phase gate; client exposes rename in lobby). The field is optional only for compatibility with older clients. |
 | `updateRoomSettings` | Display or host phone updates timers/rounds/pack (lobby only; numeric values are server-clamped) |
@@ -103,7 +103,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 
 ## Client guards
 
-`client/src/protocol.ts` validates inbound messages. Unknown or malformed server messages must not mutate UI state. Prefer failing closed over optimistic local phase ownership.
+`shared/protocol.ts` (`isServerMessage`) validates inbound messages on the client. Unknown or malformed server messages must not mutate UI state. Prefer failing closed over optimistic local phase ownership.
 
 `RoundResult.scoreEvents` explains every award with `kind`, recipient `playerId`/`name`, `points`, and optional related player identity. Kinds are `foundTruth`, `artistClarity`, `fooledPlayer`, `nobodyFoundIt`, and `perfectTruth`. `ScoreDelta.scoreAfter` is the authoritative resulting total; event points for each recipient sum to that recipient's delta.
 
@@ -112,3 +112,48 @@ Presentation and game-award fields are additive. A client talking to an older se
 ## Drawings
 
 Drawings are compact vector stroke documents (`DrawingDoc`: width, height, strokes of color/size/points), not image data URLs. Limits above are enforced on the server; the pad also respects them in `client/src/drawing.ts`.
+
+## Game modes (framework)
+
+| Field / message | Direction | Meaning |
+|-----------------|-----------|---------|
+| `snapshot.modeId` | server to client | Running mode; absent means `drawful` |
+| `snapshot.modeView` | server to client | Per-viewer view of the mode (null in lobby and drawful) |
+| `snapshot.modeSettings` | server to client | Saved settings per mode |
+| `phase: "inGame"` | server to client | Room phase while a non-drawful mode runs |
+| `setMode { modeId }` | client to server | Host or display, lobby or final scores only |
+| `updateModeSettings { modeId, settings }` | client to server | Host or display, lobby only; the server clamps to the mode's definitions |
+| `modeAction { action, payload? }` | client to server | Active players, mode defined; invalid input returns an `error` |
+
+Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; room is back in the lobby).
+
+### Draw Chain mode actions (`modeAction`)
+
+| Action | Payload | Who |
+|---|---|---|
+| `submitText` | `{ text }` | player on a text step |
+| `submitDrawing` | `{ drawing }` | player on a drawing step |
+| `revealBack`, `revealSkip` | none | host, during the reveal |
+
+Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` while playing (only the viewer's previous item) and `{ stage: 'reveal', items, ... }` afterwards.
+
+### Live Draw mode actions (`modeAction`) and `modeStream`
+
+| Action | Payload | Who |
+|---|---|---|
+| `chooseWord` | `{ index }` | artist, choose stage |
+| `stroke` | `{ id, color, size, points: [[x, y], ...] }` | artist; same `id` as the last batch appends to that stroke |
+| `clear` | none | artist |
+| `guess` | `{ text }` | any other player, draw stage |
+| `sync` | none | anyone watching; asks for the stroke log |
+
+Server `modeStream` messages carry `{ kind: 'batch', seq, id, color, size, points }`, `{ kind: 'clear', seq }` or `{ kind: 'sync', seq, strokes }`. A client that sees a gap in `seq` sends `sync`.
+
+### Prompt packs
+
+| Message | Who | Effect |
+|---|---|---|
+| `setCustomPack { entries }` | host, lobby | Cleans the list (trim, 60 characters, no blanks or case-insensitive repeats), needs 10 to 500 entries, selects it |
+| `setPromptSource { choice, mix }` | host, lobby | `choice` is `none`, `custom` or `server:<name>`; `mix` also uses the built-in prompts |
+
+The snapshot carries `promptSource` (choice, mix, custom count and dropped count, server packs). A custom pack lives in the room and is deleted with it; the host's browser keeps a copy under `supposed-dog-custom-pack`. Start is refused with `pack_too_small` when a mode cannot use the pack (Live Draw needs three entries of 3 to 30 characters).

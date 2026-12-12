@@ -17,10 +17,9 @@
     "playtest:local": "bash scripts/playtest-local/run.sh",
     "playtest:live": "bash scripts/playtest-live/run.sh",
     "review:tvbro:device": "bash scripts/tvbro-device/run.sh",
-    "server:dev": "npm --prefix server-ts run dev",
-    "server:rust": "cargo run --manifest-path server/Cargo.toml",
-    "server:test": "npm --prefix server-ts test",
-    "server:typecheck": "npm --prefix server-ts run typecheck",
-    "test": "npm --prefix client test -- --run && npm --prefix client run typecheck && npm --prefix server-ts run typecheck && npm --prefix server-ts test"
+    "server:dev": "npm --prefix server run dev",
+    "server:test": "npm --prefix server test",
+    "server:typecheck": "npm --prefix server run typecheck",
+    "test": "npm --prefix client test -- --run && npm --prefix client run typecheck && npm --prefix server run typecheck && npm --prefix server test"
   }
 }

@@ -5,7 +5,7 @@ Needs per-player private assignments (framework `view`), whole-drawing submissio
 
 ## Goals / Non-Goals
 **Goals:** one tested rotation function; reuse drawing validation; reveal via shared cursor.
-**Non-Goals:** scoring engine; moderation service.
+**Non-Goals:** a scoring engine beyond the favourite vote; moderation service.
 
 ## Decisions
 - **Rotation:** at step `s` player `p` works on chain `(p - s) mod n` (Latin-square shift), with step count `k <= n`. Players disconnected at a step keep their slot with a placeholder. Alternative: random assignment. Rejected: repeats and own-chain risk need retry logic.
@@ -14,7 +14,7 @@ Needs per-player private assignments (framework `view`), whole-drawing submissio
 - **Server stores drafts** only for reconnect (last submission or empty). No autosave of partial strokes in v1.
 - **Text input:** shared `sanitizeText` used by every mode (names, guesses, words).
 - **Placeholders** are explicit item kinds (`blank`, `autoText`) so the reveal can label them.
-- **Optional favourite vote** is an end stage reusing the framework's simple vote primitive; disabled by default.
+- **Favourite vote** is an end stage after the reveal: one vote per player for a chain other than their own, changeable until it closes. Each vote pays every real author in the chain 100 points. It is on by default and `voteSeconds = 0` turns it off.
 
 ## Risks / Trade-offs
 - Parity rule makes the last item depend on k → show the last item as the "final result" regardless of type.

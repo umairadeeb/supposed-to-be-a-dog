@@ -83,7 +83,11 @@ interface GameContextValue {
   setRoomCodeDraft: (code: string) => void;
   setErrorMessage: (message: string) => void;
   clearError: () => void;
+  /** Live mode data (drawing strokes). Returns an unsubscribe function. */
+  subscribeStream: (listener: (data: unknown) => void) => () => void;
   joinRoom: (roomCode: string, name: string) => void;
+  createRoom: (name: string, hostScreen: boolean) => void;
+  attachCode: string;
   setName: (name: string) => void;
   cancelJoin: () => void;
   send: (message: ClientMessage) => boolean;
@@ -190,11 +194,14 @@ function getStoredValue(key: string, fallback: () => string): string {
   return value;
 }
 
-function detectRole(): { role: ClientRole; initialRoomCode: string } {
+function detectRole(): { role: ClientRole; initialRoomCode: string; attachCode: string } {
   const joinMatch = window.location.pathname.match(/^\/join(?:\/([A-Z0-9]{4}))?\/?$/i);
+  // /tv/ABCD attaches a screen to a room a phone created; plain / still creates its own lobby.
+  const tvMatch = window.location.pathname.match(/^\/tv\/([A-Z0-9]{4})\/?$/i);
   return {
     role: joinMatch ? 'player' : 'display',
-    initialRoomCode: joinMatch?.[1]?.toUpperCase() ?? ''
+    initialRoomCode: joinMatch?.[1]?.toUpperCase() ?? '',
+    attachCode: tvMatch?.[1]?.toUpperCase() ?? ''
   };
 }
 
@@ -233,6 +240,8 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
   const lastActionCueKeyRef = useRef('');
   const lastTickSecondRef = useRef(-1);
   const pendingJoinRef = useRef<PendingJoin | null>(initialPendingJoin);
+  const streamListenersRef = useRef(new Set<(data: unknown) => void>());
+  const pendingCreateRef = useRef<{ name: string; hostScreen: boolean } | null>(null);
   const snapshotRef = useRef<RoomSnapshot | null>(null);
   const reconnectSuppressedRef = useRef(false);
   const connectRef = useRef<(roomCode?: string) => void>(() => undefined);
@@ -489,7 +498,18 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       switch (message.type) {
         case 'roomCreated':
           setErrorMessage('');
-          hostTokens.set(message.snapshot.roomCode, message.hostToken);
+          if (boot.role === 'player') {
+            // Phone-created room: behave like a normal join from here, so reconnect works.
+            const created = pendingCreateRef.current;
+            pendingCreateRef.current = null;
+            const next = { roomCode: message.snapshot.roomCode, name: created?.name ?? 'Player' };
+            pendingJoinRef.current = next;
+            setPendingJoin(next);
+            setRoomCodeDraft(next.roomCode);
+            window.history.replaceState(null, '', `/join/${next.roomCode}`);
+          } else {
+            hostTokens.set(message.snapshot.roomCode, message.hostToken);
+          }
           applySnapshot(message.snapshot);
           break;
         case 'roomSnapshot':
@@ -499,6 +519,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           break;
         case 'promptAssigned':
           setPrompt(message.prompt);
+          break;
+        case 'modeStream':
+          streamListenersRef.current.forEach((listener) => listener(message.data));
           break;
         case 'playerListChanged':
           setSnapshot((current) => {
@@ -622,6 +645,15 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
             );
             break;
           }
+          if (boot.role === 'display' && boot.attachCode) {
+            if (message.code === 'room_not_found' || message.code === 'unauthorized_display') {
+              reconnectSuppressedRef.current = true;
+              closeSocket();
+              setStatus('Disconnected');
+              setErrorMessage('That room was not found. Check the code on the phone.');
+              break;
+            }
+          }
           if (
             boot.role === 'display' &&
             (message.code === 'room_not_found' || message.code === 'unauthorized_display')
@@ -694,6 +726,8 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
               return;
             }
             socket.send({ type: 'createRoom' });
+          } else if (pendingCreateRef.current) {
+            socket.send({ type: 'createRoom', ...pendingCreateRef.current });
           } else if (pendingJoinRef.current) {
             socket.send({
               type: 'joinRoom',
@@ -795,12 +829,12 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
 
   useEffect(() => {
     if (boot.role === 'display') {
-      connect(hostTokens.activeRoomCode() ?? undefined);
+      connect(boot.attachCode || (hostTokens.activeRoomCode() ?? undefined));
     } else if (initialPendingJoin) {
       connect(initialPendingJoin.roomCode);
     }
     return closeSocket;
-  }, [boot.role, closeSocket, connect, hostTokens, initialPendingJoin]);
+  }, [boot.attachCode, boot.role, closeSocket, connect, hostTokens, initialPendingJoin]);
 
   useEffect(() => {
     const tick = () => {
@@ -860,6 +894,38 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
         socket.send({ type: 'joinRoom', roomCode: normalizedRoomCode, name: safeName });
       } else {
         connect(normalizedRoomCode);
+      }
+      haptic(8);
+    },
+    [commitPendingRename, connect, haptic]
+  );
+
+  const subscribeStream = useCallback((listener: (data: unknown) => void) => {
+    streamListenersRef.current.add(listener);
+    return () => {
+      streamListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const createRoom = useCallback(
+    (name: string, hostScreen: boolean) => {
+      const safeName = name.trim();
+      if (!safeName) {
+        setErrorMessage('Enter your name so everyone knows who is playing.');
+        return;
+      }
+      clearActivePlayerRoom();
+      clearTurnDraft();
+      commitPendingRename(null);
+      writeStoredValue('supposed-dog-name', safeName);
+      setPlayerName(safeName);
+      reconnectSuppressedRef.current = false;
+      pendingCreateRef.current = { name: safeName, hostScreen };
+      const socket = socketRef.current;
+      if (socket?.isOpen()) {
+        socket.send({ type: 'createRoom', ...pendingCreateRef.current });
+      } else {
+        connect();
       }
       haptic(8);
     },
@@ -946,7 +1012,10 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       setRoomCodeDraft,
       setErrorMessage,
       clearError: () => setErrorMessage(''),
+      subscribeStream,
       joinRoom,
+      createRoom,
+      attachCode: boot.attachCode,
       setName,
       cancelJoin,
       send,
@@ -958,6 +1027,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
     [
       boot.role,
       boot.initialRoomCode,
+      boot.attachCode,
       clientId,
       snapshot,
       prompt,
@@ -973,7 +1043,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       audioMode,
       selectSoundMode,
       reactionBursts,
+      subscribeStream,
       joinRoom,
+      createRoom,
       setName,
       cancelJoin,
       send,

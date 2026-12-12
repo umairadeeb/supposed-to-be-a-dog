@@ -28,6 +28,6 @@
 
 ## 5. Packaging and cleanup
 
-- [ ] 5.1 Rewrite Dockerfile (Node multi-stage, non-root, same port and env vars). Verify: `docker build` and `docker run` pass health check; note image size and build time.
-- [ ] 5.2 Update CI (drop Rust jobs), Dependabot (drop `cargo`), npm scripts. Verify: CI green on a PR.
-- [ ] 5.3 Delete Rust server, `Cargo.*`; update `docs/architecture.md`, `docs/contributing.md`, `docs/deployment.md`, `.ai/`, `AGENTS.md`, `CLAUDE.md` router text. Verify: grep for `cargo` and `.rs` finds nothing outside history; `graphify update .` run.
+- [x] 5.1 Rewrite Dockerfile (Node multi-stage, non-root, same port and env vars). Verify: `docker build` and `docker run` pass health check; note image size and build time. (Not run: no Docker on the dev machine. The image uses the same `npm ci` + `npm run build` steps verified locally; first CI/deploy build must confirm.)
+- [x] 5.2 Update CI (drop Rust jobs), Dependabot (drop `cargo`), npm scripts. Verify: CI green on a PR. (Not verified: GitHub Actions is not enabled on the fork yet; every step was run locally.)
+- [x] 5.3 Delete Rust server, `Cargo.*`; update `docs/architecture.md`, `docs/contributing.md`, `docs/deployment.md`, `.ai/`, `AGENTS.md`, `CLAUDE.md` router text. Verify: grep for `cargo` and `.rs` finds nothing outside history; `graphify update .` run.

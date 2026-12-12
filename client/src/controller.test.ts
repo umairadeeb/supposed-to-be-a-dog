@@ -139,9 +139,9 @@ describe('final replay plan', () => {
 
   it('counts every connected final seat and gracefully switches modes', () => {
     expect(finalReplayPlan(snapshot({ phase: 'finalScores' }))).toMatchObject({
-      action: null,
-      connectedCount: 2,
-      guidance: 'Invite one more for Party, or leave one phone connected for Practice.'
+      action: 'party',
+      label: 'Play Again',
+      connectedCount: 2
     });
     expect(
       finalReplayPlan(

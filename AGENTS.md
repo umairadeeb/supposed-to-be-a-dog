@@ -27,12 +27,12 @@ Each `.ai/*.yaml` file has a top-level `summary:` field — read that first to c
 ## Quick reference
 
 - **Project**: It's Supposed to Be a Dog — Open-source Drawful-style party game
-- **Stack**: Rust (server) + Vite/React/TypeScript (client)
-- **Entry**: `server/src/main.rs` (server), `client/src/main.tsx` (client)
+- **Stack**: TypeScript everywhere: Node WebSocket server (`server/`) + Vite/React client (`client/`) + shared protocol (`shared/`)
+- **Entry**: `server/src/app.ts` (server), `client/src/main.tsx` (client)
 - **Docs**: See [`docs/`](docs/README.md) for deep dives (architecture, protocol, design, deployment, contributing)
 
 ```bash
-npm run server:dev       # Rust server on :3000
+npm run server:dev       # server on :3000
 npm run client:dev       # Vite; proxies /ws and /api to :3000
 npm run test             # Full suite: server + client + e2e
 npm run e2e              # Playwright tests
@@ -40,18 +40,18 @@ npm run e2e              # Playwright tests
 
 ## Code principles
 
-- **Server authority**: Rust server owns rooms, phases, deadlines, scoring, reconnect. Client renders authoritative snapshots. Do not reintroduce client-side phase ownership.
+- **Server authority**: server owns rooms, phases, deadlines, scoring, reconnect. Client renders authoritative snapshots. Do not reintroduce client-side phase ownership.
 - **Ephemeral rooms**: In-memory only; no accounts or database in v1. Rooms expire 3 hours after all disconnect.
 - **Vector drawings**: Compact stroke arrays, not image data URLs.
-- **Protocol dual maintenance**: Changes to `server/src/protocol.rs` require mirroring in `client/src/protocol.ts` and `docs/protocol.md`.
-- **Spectator seats**: Spectators consume `MAX_PLAYERS` (8) seats same as active players.
+- **Single protocol source**: message types, guards and limits live in `shared/` (`protocol.ts`, `constants.ts`); the server's inbound schema is `server/src/messages.ts`. Update `docs/protocol.md` with any change.
+- **Spectator seats**: Spectators consume `MAX_PLAYERS` (20) seats same as active players.
 
 ## When changing X, also update Y
 
 | If you change… | Also update… |
 |----------------|--------------|
-| `server/src/protocol.rs` | `client/src/protocol.ts`, `docs/protocol.md`, relevant tests |
-| Scoring / phases / reconnect | `server/src/engine/tests/`, `docs/architecture.md` |
+| `shared/protocol.ts`, `shared/constants.ts` | `server/src/messages.ts` (inbound schema), `docs/protocol.md`, relevant tests |
+| Scoring / phases / reconnect | `server/src/engine-tests/`, `docs/architecture.md` |
 | Design tokens or glass rules | `client/src/design/**`, `docs/design.md` |
 | Validation commands | `docs/contributing.md` |
 
@@ -59,8 +59,8 @@ npm run e2e              # Playwright tests
 
 | Change area | Validate with |
 |-------------|---------------|
-| Engine / scoring | `cargo test --manifest-path server/Cargo.toml` |
-| WebSocket / reconnect / health | `cargo test` (incl. `main.rs` tests) |
+| Engine / scoring | `npm --prefix server test` |
+| WebSocket / reconnect / health | `npm --prefix server test` (incl. `app-tests/`) |
 | Client logic / protocol | `npm --prefix client test -- --run` + typecheck |
 | UI / layout / touch | Relevant Playwright e2e (include mobile contexts) |
 | TV display layout | `npm run e2e:tv` + `npm run e2e:tvbro` |

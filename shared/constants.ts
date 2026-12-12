@@ -1,8 +1,8 @@
 // Mirrors the limits in server/src/protocol.rs (fork baseline 694bcd0).
 export const CANVAS_WIDTH = 1024;
 export const CANVAS_HEIGHT = 768;
-export const MAX_PLAYERS = 8; // includes spectators; late-join watchers still consume a seat
-export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 20; // includes spectators; late-join watchers still consume a seat
+export const MIN_PLAYERS = 2;
 export const PRACTICE_PLAYERS = 1;
 export const DEFAULT_TOTAL_ROUNDS = 2;
 export const MIN_ROUNDS = 1;

@@ -42,7 +42,7 @@ export function RoomSettingsPanel({
   };
 
   return (
-    <GlassPanel className="settings-panel" tone="soft">
+    <GlassPanel className="settings-panel room-settings-panel" tone="soft">
       {subtitle ? <p className="muted panel-subtitle">{subtitle}</p> : null}
       <div className="settings-presets" role="group" aria-label="Pacing preset">
         {SETTINGS_PRESETS.map((preset) => (

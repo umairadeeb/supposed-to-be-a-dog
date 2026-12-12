@@ -9,7 +9,10 @@ import { Button } from '../../components/ui/Button';
 import { Field, TextInput } from '../../components/ui/Field';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { PlayerAvatar } from '../../components/ui/PlayerAvatar';
+import { ModePicker } from '../../components/ui/ModePicker';
+import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
+import { ShareQr } from '../../components/ui/ShareQr';
 import { Shell } from '../../components/ui/Shell';
 import { SpectatorBanner } from '../../components/ui/SpectatorBanner';
 
@@ -118,7 +121,13 @@ export function PlayerLobby(): React.JSX.Element {
               <strong className="mini-room-code">{snapshot.roomCode}</strong>
             </div>
           ) : null}
+          {isHost && snapshot.hostScreen ? (
+            <p className="player-ready-meter">
+              On the TV, open {window.location.origin}/tv/{snapshot.roomCode}
+            </p>
+          ) : null}
           {readyNote ? <p className="player-ready-meter">{readyNote}</p> : null}
+          {isHost ? <ShareQr roomCode={snapshot.roomCode} /> : null}
           {isHost ? (
             <>
               <Button
@@ -154,7 +163,9 @@ export function PlayerLobby(): React.JSX.Element {
             <p>Earn points for finding the truth and fooling the room. After submitting, watch the TV.</p>
           </details>
         </GlassPanel>
-        {isHost ? (
+        {isHost ? <ModePicker snapshot={snapshot} send={send} /> : null}
+        {isHost ? <PromptPackPanel snapshot={snapshot} send={send} /> : null}
+        {isHost && (snapshot.modeId ?? 'drawful') === 'drawful' ? (
           <RoomSettingsPanel settings={snapshot.settings} onSave={updateSettings} />
         ) : null}
       </div>

@@ -12,7 +12,7 @@ errors:
       - description: Find and kill the process using port 3000
         command: lsof -i :3000 && kill -9 <PID>
       - description: Use a different port with PORT environment variable
-        command: PORT=3001 cargo run --manifest-path server/Cargo.toml
+        command: SUPPOSED_DOG_BIND=127.0.0.1:3001 npm --prefix server run dev
   err_websocket_failed:
     symptom: Client cannot establish WebSocket connection; players cannot join room
     context: WebSocket connection to server fails during client initialization
@@ -45,15 +45,15 @@ errors:
     context: Client and server have incompatible protocol definitions
     common_causes:
       - Client built against old server protocol
-      - Protocol changes not mirrored in both Rust and TypeScript
+      - Protocol change missing from `shared/` or `server/src/messages.ts`
       - Stale browser cache
     solutions:
       - description: Rebuild client after protocol changes
         command: npm --prefix client run build
       - description: Verify protocol alignment
-        command: npm --prefix client run typecheck && cargo test --manifest-path server/Cargo.toml
+        command: npm --prefix client run typecheck && npm --prefix server test
       - Clear browser cache and reload
-      - Check server/src/protocol.rs and client/src/protocol.ts are in sync
+      - Check shared/protocol.ts and server/src/messages.ts are in sync
   err_drawing_not_submitting:
     symptom: Submit button stays disabled or drawing not advancing to next phase
     context: Player cannot submit their drawing despite attempting to

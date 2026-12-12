@@ -7,8 +7,8 @@
   "scope": ".",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#080b12",
-  "theme_color": "#101827",
+  "background_color": "#150a38",
+  "theme_color": "#2a1670",
   "categories": ["games", "entertainment"],
   "icons": [
     {

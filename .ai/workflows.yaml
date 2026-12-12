@@ -11,7 +11,7 @@ workflows:
         note: Run once to install Playwright browsers
       - action: start_server
         command: npm run server:dev
-        note: Starts Rust server on localhost:3000
+        note: Starts server on localhost:3000
       - action: start_client
         command: npm run client:dev
         note: Vite dev server proxies /ws and /api to :3000
@@ -19,14 +19,14 @@ workflows:
       - server_main
       - client_app
   run_tests:
-    description: Run unit/integration suite (client vitest + typecheck + cargo). Does not run Playwright e2e.
+    description: Run unit/integration suite (client vitest + typecheck + server typecheck + server vitest). Does not run Playwright e2e.
     steps:
       - action: run_unit_and_typecheck
         command: npm run test
-        note: Runs client vitest, client typecheck, and cargo test — not e2e
+        note: Runs client vitest, client typecheck, and server tests — not e2e
     alternative_narrow_tests:
       - label: Server tests only
-        command: cargo test --manifest-path server/Cargo.toml
+        command: npm --prefix server test
       - label: Client tests only
         command: npm --prefix client test -- --run
       - label: Client typecheck
@@ -39,20 +39,20 @@ workflows:
   add_protocol_message:
     description: Add a new protocol message or constant
     steps:
-      - action: define_rust_type
-        location: server/src/protocol.rs
-        note: Add enum variant or struct with serde camelCase
-      - action: define_typescript_type
-        location: client/src/protocol.ts
-        note: Mirror the Rust type
+      - action: define_type
+        location: shared/protocol.ts
+        note: Add the type and, for server messages, the runtime guard
+      - action: add_inbound_schema
+        location: server/src/messages.ts
+        note: Add the client-to-server message schema (Zod)
       - action: add_runtime_guard
-        location: client/src/protocol.ts
+        location: shared/protocol.ts
         note: Add validation function for the message
       - action: update_docs
         location: docs/protocol.md
         note: Document the new message/constant
       - action: run_tests
-        command: cargo test --manifest-path server/Cargo.toml && npm --prefix client run typecheck
+        command: npm --prefix server test && npm --prefix client run typecheck
     touches_components:
       - server_protocol
       - client_protocol
@@ -60,16 +60,16 @@ workflows:
     description: Modify scoring rules or phase progression
     steps:
       - action: update_engine
-        location: server/src/engine.rs
+        location: server/src/engine.ts
         note: Change scoring logic or phase transition rules
       - action: update_engine_tests
-        location: server/src/engine/tests/
+        location: server/src/engine-tests/
         note: Add or update unit tests for scoring changes
       - action: update_docs
         location: docs/architecture.md
         note: Update scoring table or phase diagram
       - action: run_engine_tests
-        command: cargo test --manifest-path server/Cargo.toml
+        command: npm --prefix server test
     touches_components:
       - server_engine
   deploy_production:
@@ -80,9 +80,9 @@ workflows:
       - action: build_client
         command: npm --prefix client run build
       - action: build_server
-        command: cargo build --manifest-path server/Cargo.toml --release
+        command: npm --prefix server run build
       - action: run_server
-        command: SUPPOSED_DOG_STATIC_DIR=client/dist ./target/release/supposed-dog-server
+        command: SUPPOSED_DOG_STATIC_DIR=client/dist node server/dist/server.mjs
         note: Server serves static client from client/dist
       - action: verify_health
         command: curl https://<your-host>/api/health
@@ -141,3 +141,21 @@ workflows:
     touches_components:
       - server_main
       - client_app
+  add_game_mode:
+    description: Add a new game mode
+    steps:
+      - action: add_metadata
+        location: shared/modes.ts
+        note: Add the id to ModeId and an entry to MODES (name, description, min/max players, settings)
+      - action: implement_game
+        location: server/src/modes/<mode>.ts
+        note: Implement ModeGame (see server/src/modes/types.ts); never put another viewer's secrets in view()
+      - action: register
+        location: server/src/modes/index.ts
+        note: Add the definition to registerBuiltinModes (createApp calls it). Built in today - chain.ts (Draw Chain), skribbl.ts (Live Draw); drawful lives in engine.ts
+      - action: add_screens
+        location: client/src/modes/ModeScreen.tsx
+        note: Add Player and Display screens to MODE_SCREENS
+      - action: test
+        command: npm --prefix server test && npm --prefix client test -- --run
+        note: Use server/src/engine-tests/modes.test.ts as the template

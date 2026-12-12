@@ -1,5 +1,5 @@
 version: '2.0'
-summary: It's Supposed to Be a Dog — Open-source Drawful-style party game. Rust WebSocket server + Vite/React client. TV displays room, phones draw/guess/vote.
+summary: It's Supposed to Be a Dog — Open-source Drawful-style party game. TypeScript WebSocket server + Vite/React client. TV displays room, phones draw/guess/vote.
 project:
   name: supposed-to-be-a-dog
   type: web-app
@@ -7,33 +7,33 @@ project:
   primary_language: typescript
   languages:
     - typescript
-    - rust
+    - node
     - javascript
 repository:
   default_branch: main
   url: https://github.com/umairadeeb/supposed-to-be-a-dog
 entrypoints:
-  server: server/src/main.rs
+  server: server/src/app.ts
   client: client/src/main.tsx
-  game_engine: server/src/engine.rs
+  game_engine: server/src/engine.ts
 context_modules:
   architecture: architecture.yaml
   workflows: workflows.yaml
   decisions: decisions.yaml
   errors: errors.yaml
 common_tasks:
-  dev_server: cargo run --manifest-path server/Cargo.toml
+  dev_server: npm --prefix server run dev
   dev_client: npm --prefix client run dev
   test: npm run test
   build: npm --prefix client run build
-  server_test: cargo test --manifest-path server/Cargo.toml
+  server_test: npm --prefix server test
   client_test: npm --prefix client test -- --run
   e2e: npm run e2e
 constraints:
-  - Rust server is authoritative for rooms, phases, deadlines, scoring, reconnects
+  - server is authoritative for rooms, phases, deadlines, scoring, reconnects
   - Client never owns phase transitions; server engine decides when to advance
   - Drawings are vector strokes, not image data URLs
   - Rooms are ephemeral in-memory; no accounts or database in v1
   - Keep client protocol guards strict; reject unknown/malformed messages
-  - Spectators consume MAX_PLAYERS (8) seats same as active players
-  - After protocol changes, update both server/src/protocol.rs and client/src/protocol.ts
+  - Spectators consume MAX_PLAYERS (20) seats same as active players
+  - After protocol changes, update shared/ (and server/src/messages.ts for inbound messages)

@@ -36,7 +36,7 @@ else
 fi
 echo "Phones scan the TV QR or type the room code at the can't-scan URL."
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  echo "If phones cannot connect, allow supposed-dog-server through macOS Firewall (System Settings → Network → Firewall)."
+  echo "If phones cannot connect, allow node through macOS Firewall (System Settings → Network → Firewall)."
 fi
 echo ""
 echo "Loud-room manual checklist (TV + 3+ real phones):"
@@ -50,4 +50,4 @@ echo "  Rematch· Host phone Play Again resets scores for round 2"
 echo ""
 
 exec env SUPPOSED_DOG_BIND=0.0.0.0:3000 SUPPOSED_DOG_STATIC_DIR=client/dist \
-  cargo run --manifest-path server/Cargo.toml
+  npm --prefix server run dev
