@@ -66,6 +66,7 @@ Every award also produces a typed causal score event. Per-player event sums equa
 ## Reconnect and dropout
 
 - Disconnected players remain on the roster with `connected: false`.
+- A silent socket (no heartbeat for 45 seconds, for example a locked phone) is dropped by the server. If fewer than two players stay connected for 60 seconds during a game (none, in Practice), the room returns to the lobby.
 - Progress does not wait forever on disconnected players: once all **connected** eligible players have submitted (draw / guess / vote), the engine can advance. Deadline transitions and manual or automatic Results transitions apply the same readiness check, so turns with no connected guessers or voters go directly to their timed Results reveal.
 - Player re-join sets `connected: true`; display re-attach re-registers the display via host token. Heartbeats are keepalive only (`Pong`); they do not flip `connected`.
 - While visible, clients reconnect after 45 seconds without valid inbound traffic, including a stalled connection handshake. Hidden tabs pause this watchdog. Returning to the foreground or coming online sends an immediate heartbeat with a five-second reply window; repeated events share one probe. Recovery uses the existing reconnect backoff, identity, and turn drafts without auto-submitting.

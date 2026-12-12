@@ -34,6 +34,27 @@ afterEach(async () => {
 });
 
 describe('websocket rooms', () => {
+  it('websocket_end_game_is_host_only_and_can_close_the_room', async () => {
+    const url = await start();
+    const d = await display(url);
+    const { roomCode } = await createTestRoom(d);
+    const host = await player(url, roomCode, 'host-phone', 'Ada');
+    const guest = await player(url, roomCode, 'guest-phone', 'Ben');
+
+    guest.send({ type: 'endGame', close: true });
+    expect((await guest.readUntilType('error')).code).toBe('not_authorized');
+
+    host.send({ type: 'startGame' });
+    await d.readUntilPhase('drawing');
+    d.send({ type: 'endGame', close: false });
+    await d.readUntilPhase('lobby');
+
+    host.send({ type: 'endGame', close: true });
+    await guest.readUntilType('roomClosed', 40);
+    await d.readUntilType('roomClosed', 40);
+    expect(server!.app.state.rooms.size).toBe(0);
+  });
+
   it('websocket_invalid_reclaim_does_not_reserve_a_disconnected_player_id', async () => {
     const url = await start();
     const d = await display(url);

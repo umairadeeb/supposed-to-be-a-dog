@@ -304,3 +304,44 @@ textarea {
   overflow-wrap: anywhere;
   color: #fff;
 }
+
+.end-game {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+/* The TV's stage is sized to the screen, so the button sits in a corner instead of taking room. */
+.app-shell.display .end-game:not(.is-open) {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 40;
+  margin: 0;
+  opacity: 0.7;
+}
+
+/* The choices cover the screen, so they are never below the fold. */
+.end-game.is-open {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(21, 10, 56, 0.94);
+}
+
+.end-game.is-open p {
+  margin: 0;
+  color: #fff;
+  text-align: center;
+}
+
+/* Drawing screens have no spare room; the host can end the game from any other screen. */
+html.has-draw-pad .end-game {
+  display: none;
+}

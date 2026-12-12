@@ -1,4 +1,5 @@
-import { Eraser, Maximize, Minimize, Palette, Trash2, Undo2, createElement as createIconElement, type IconNode } from 'lucide';
+import { Eraser, Maximize, Minimize, PaintBucket, Palette, Trash2, Undo2, createElement as createIconElement, type IconNode } from 'lucide';
+import { floodFill, hexToRgb } from './fill';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, type DrawingDoc, type Point, type Stroke } from './protocol';
 import { LANDSCAPE_PHONE_QUERY, enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 
@@ -25,6 +26,9 @@ const SUMMARY_COLOR_LABELS: Record<string, string> = {
   '#f957a8': 'pink',
   '#ffffff': 'eraser'
 };
+const CUSTOM_COLORS_KEY = 'supposed-dog-colors';
+const MAX_CUSTOM_COLORS = 4;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const MAX_STROKES = 220;
 const MAX_POINTS_PER_STROKE = 180;
 const MAX_ACTIVE_POINTS = MAX_POINTS_PER_STROKE * 2;
@@ -71,7 +75,8 @@ export function cloneValidDrawing(drawing: unknown): DrawingDoc | null {
     if (
       !isRecord(candidate) ||
       typeof candidate.color !== 'string' ||
-      !COLORS.includes(candidate.color) ||
+      !HEX_COLOR.test(candidate.color) ||
+      (candidate.fill !== undefined && candidate.fill !== true) ||
       typeof candidate.size !== 'number' ||
       !SIZES.includes(candidate.size) ||
       !Array.isArray(candidate.points) ||
@@ -100,7 +105,10 @@ export function cloneValidDrawing(drawing: unknown): DrawingDoc | null {
       }
       points.push({ x: candidatePoint.x, y: candidatePoint.y });
     }
-    strokes.push({ color: candidate.color, size: candidate.size, points });
+    if (candidate.fill && points.length !== 2) {
+      return null;
+    }
+    strokes.push({ color: candidate.color, size: candidate.size, points, ...(candidate.fill ? { fill: true } : {}) });
   }
 
   return { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, strokes };
@@ -134,10 +142,59 @@ export function renderDrawing(
       PORTRAIT_FRAME_RIGHT * PORTRAIT_PREVIEW_SCALE
     );
   }
-  for (const stroke of drawing.strokes) {
+  paintStrokes(ctx, canvas, drawing.strokes);
+  ctx.restore();
+}
+
+/** Per target canvas: the picture up to its last fill, so later strokes do not re-run the fills. */
+const fillCache = new WeakMap<HTMLCanvasElement, { strokes: Stroke[]; layer: HTMLCanvasElement }>();
+
+function paintStrokes(ctx: CanvasRenderingContext2D, target: HTMLCanvasElement, strokes: Stroke[]): void {
+  let filledCount = strokes.length;
+  while (filledCount > 0 && !strokes[filledCount - 1].fill) filledCount -= 1;
+  if (filledCount > 0) {
+    ctx.drawImage(filledLayer(target, strokes.slice(0, filledCount)), 0, 0);
+  }
+  for (const stroke of strokes.slice(filledCount)) {
     drawStroke(ctx, stroke);
   }
-  ctx.restore();
+}
+
+/** Fills run on an untransformed 1024x768 picture, so every screen fills the same area. */
+function filledLayer(target: HTMLCanvasElement, strokes: Stroke[]): HTMLCanvasElement {
+  const cached = fillCache.get(target);
+  const reusable = cached && cached.strokes.every((stroke, index) => strokes[index] === stroke);
+  if (reusable && cached.strokes.length === strokes.length) return cached.layer;
+
+  const layer = cached?.layer ?? document.createElement('canvas');
+  layer.width = CANVAS_WIDTH;
+  layer.height = CANVAS_HEIGHT;
+  const ctx = layer.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return layer;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  for (const stroke of strokes) {
+    if (!stroke.fill) {
+      drawStroke(ctx, stroke);
+      continue;
+    }
+    const seed = stroke.points[0];
+    if (!seed) continue;
+    const image = ctx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    floodFill(
+      image.data,
+      CANVAS_WIDTH,
+      CANVAS_HEIGHT,
+      clamp(seed.x, 0, CANVAS_WIDTH - 1),
+      clamp(seed.y, 0, CANVAS_HEIGHT - 1),
+      hexToRgb(stroke.color)
+    );
+    ctx.putImageData(image, 0, 0);
+  }
+  fillCache.set(target, { strokes, layer });
+  return layer;
 }
 
 export class DrawingPad {
@@ -148,6 +205,7 @@ export class DrawingPad {
   private readonly toolsSwatch: HTMLElement;
   private readonly drawing: DrawingDoc = createEmptyDrawing();
   private color = COLORS[0];
+  private bucket = false;
   private size = SIZES[1];
   private currentStroke: Stroke | null = null;
   private activePointerId: number | null = null;
@@ -156,6 +214,10 @@ export class DrawingPad {
   private readonly colorButtons = new Map<string, HTMLButtonElement>();
   private readonly sizeButtons = new Map<number, HTMLButtonElement>();
   private readonly undoButton: HTMLButtonElement;
+  private readonly bucketButton: HTMLButtonElement;
+  private readonly colorTools: HTMLElement;
+  private readonly colorPicker: HTMLInputElement;
+  private customColors: string[] = [];
   private readonly clearButton: HTMLButtonElement;
   private readonly toolsDrawer: HTMLDetailsElement;
   private readonly toolsSlot: HTMLElement | undefined;
@@ -219,32 +281,22 @@ export class DrawingPad {
     actionTools.className = 'draw-tools action-tools';
     actionTools.setAttribute('aria-label', 'Drawing actions');
 
+    this.colorTools = colorTools;
     for (const color of COLORS) {
-      const swatch = document.createElement('button');
-      swatch.type = 'button';
-      swatch.className = color === ERASER_COLOR ? 'swatch swatch-eraser' : 'swatch';
-      swatch.style.background = color;
-      swatch.title = `Use ${COLOR_LABELS[color] ?? color}`;
-      swatch.setAttribute('aria-label', swatch.title);
-      if (color === ERASER_COLOR) {
-        const eraserIcon = createIconElement(Eraser, {
-          class: 'swatch-eraser-icon',
-          'aria-hidden': 'true',
-          width: 18,
-          height: 18
-        });
-        swatch.appendChild(eraserIcon);
-      }
-      swatch.addEventListener('click', () => {
-        if (this.locked) {
-          return;
-        }
-        this.color = color;
-        this.disarmClear();
-        this.updateStatus();
-      });
-      this.colorButtons.set(color, swatch);
-      colorTools.appendChild(swatch);
+      colorTools.appendChild(this.createSwatch(color));
+    }
+    this.colorPicker = document.createElement('input');
+    this.colorPicker.type = 'color';
+    this.colorPicker.className = 'swatch swatch-picker';
+    this.colorPicker.value = '#8b5a2b';
+    this.colorPicker.title = 'Make your own color';
+    this.colorPicker.setAttribute('aria-label', 'Make your own color');
+    this.colorPicker.addEventListener('change', () => {
+      if (!this.locked) this.addCustomColor(this.colorPicker.value);
+    });
+    colorTools.appendChild(this.colorPicker);
+    for (const color of loadCustomColors()) {
+      this.addCustomColor(color, false);
     }
     for (const size of SIZES) {
       const sizeButton = document.createElement('button');
@@ -264,6 +316,17 @@ export class DrawingPad {
       this.sizeButtons.set(size, sizeButton);
       sizeTools.appendChild(sizeButton);
     }
+
+    this.bucketButton = iconButton(PaintBucket, 'Fill with color', 'tool-button icon-button');
+    this.bucketButton.addEventListener('click', () => {
+      if (this.locked) {
+        return;
+      }
+      this.disarmClear();
+      this.bucket = !this.bucket;
+      this.updateStatus();
+    });
+    actionTools.appendChild(this.bucketButton);
 
     this.undoButton = iconButton(Undo2, 'Undo last stroke', 'tool-button icon-button');
     this.undoButton.addEventListener('click', () => {
@@ -335,6 +398,69 @@ export class DrawingPad {
     this.bindPointerEvents();
     this.redraw();
     this.updateStatus();
+  }
+
+  private createSwatch(color: string): HTMLButtonElement {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = color === ERASER_COLOR ? 'swatch swatch-eraser' : 'swatch';
+    swatch.style.background = color;
+    swatch.title = `Use ${COLOR_LABELS[color] ?? color}`;
+    swatch.setAttribute('aria-label', swatch.title);
+    if (color === ERASER_COLOR) {
+      const eraserIcon = createIconElement(Eraser, {
+        class: 'swatch-eraser-icon',
+        'aria-hidden': 'true',
+        width: 18,
+        height: 18
+      });
+      swatch.appendChild(eraserIcon);
+    }
+    swatch.addEventListener('click', () => {
+      if (this.locked) {
+        return;
+      }
+      this.color = color;
+      this.disarmClear();
+      this.updateStatus();
+    });
+    this.colorButtons.set(color, swatch);
+    return swatch;
+  }
+
+  /** Adds a picked color next to the fixed ones; only the newest few are kept on this phone. */
+  private addCustomColor(color: string, select = true): void {
+    if (!this.colorButtons.has(color)) {
+      this.colorTools.insertBefore(this.createSwatch(color), this.colorPicker);
+      this.customColors.push(color);
+      while (this.customColors.length > MAX_CUSTOM_COLORS) {
+        const oldest = this.customColors.shift() as string;
+        this.colorButtons.get(oldest)?.remove();
+        this.colorButtons.delete(oldest);
+      }
+    }
+    if (!select) return;
+    this.color = color;
+    saveCustomColors(this.customColors);
+    this.disarmClear();
+    this.updateStatus();
+  }
+
+  /** Is the tapped spot already the current color? Then a fill would change nothing. */
+  private alreadyColored(point: Point): boolean {
+    const at = this.portraitDrawingMedia.matches ? mapDrawingPointToPortraitPreview(point) : point;
+    const pixel = this.canvas.getContext('2d')?.getImageData?.(at.x, at.y, 1, 1).data;
+    return Boolean(pixel && hexToRgb(this.color).every((channel, index) => pixel[index] === channel));
+  }
+
+  private fillAt(point: Point): void {
+    if (this.alreadyColored(point)) return;
+    this.drawing.strokes.push({ color: this.color, size: this.size, points: [point, { ...point }], fill: true });
+    this.limitMessage =
+      this.drawing.strokes.length >= MAX_STROKES ? 'Drawing is full. Undo or clear to keep going.' : '';
+    this.redraw();
+    this.updateStatus();
+    this.onChange();
   }
 
   private syncFullscreenButton(): void {
@@ -446,6 +572,10 @@ export class DrawingPad {
         return;
       }
       this.disarmClear();
+      if (this.bucket) {
+        this.fillAt(this.getPoint(event));
+        return;
+      }
       this.activePointerId = event.pointerId;
       safelySetPointerCapture(this.canvas, event.pointerId);
       const point = this.getPoint(event);
@@ -506,7 +636,9 @@ export class DrawingPad {
 
   private getPoint(event: PointerEvent): Point {
     const rect = this.canvas.getBoundingClientRect();
-    return mapPointerToDrawingPoint(event.clientX, event.clientY, rect, this.portraitDrawingMedia.matches);
+    const point = mapPointerToDrawingPoint(event.clientX, event.clientY, rect, this.portraitDrawingMedia.matches);
+    // The server only accepts points inside the canvas; the far edge itself is outside.
+    return { x: Math.min(point.x, CANVAS_WIDTH - 1), y: Math.min(point.y, CANVAS_HEIGHT - 1) };
   }
 
   private redraw(): void {
@@ -533,6 +665,10 @@ export class DrawingPad {
       : this.limitMessage ||
         `${this.drawing.strokes.length} ${this.drawing.strokes.length === 1 ? 'stroke' : 'strokes'}`;
     this.status.classList.toggle('is-alert', this.locked || Boolean(this.limitMessage));
+    this.bucketButton.disabled = this.locked;
+    this.bucketButton.classList.toggle('is-selected', this.bucket);
+    this.bucketButton.setAttribute('aria-pressed', String(this.bucket));
+    this.colorPicker.disabled = this.locked;
     this.undoButton.disabled = this.locked || !this.hasInk();
     this.clearButton.disabled = this.locked || !this.hasInk();
     if (!this.hasInk() && this.clearArmed) {
@@ -626,6 +762,25 @@ function completeTapStroke(stroke: Stroke): Stroke {
   };
 }
 
+function loadCustomColors(): string[] {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(CUSTOM_COLORS_KEY) ?? '[]');
+    return Array.isArray(saved)
+      ? saved.filter((color): color is string => typeof color === 'string' && HEX_COLOR.test(color)).slice(-MAX_CUSTOM_COLORS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomColors(colors: string[]): void {
+  try {
+    window.localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // Storage full or blocked: the colors last until the page closes.
+  }
+}
+
 function iconButton(icon: IconNode, label: string, className: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
@@ -692,7 +847,8 @@ function normalizeStroke(stroke: Stroke): Stroke {
   return {
     color: stroke.color,
     size: stroke.size,
-    points: simplifyStrokePoints(stroke.points, MAX_POINTS_PER_STROKE)
+    points: simplifyStrokePoints(stroke.points, MAX_POINTS_PER_STROKE),
+    ...(stroke.fill ? { fill: true } : {})
   };
 }
 

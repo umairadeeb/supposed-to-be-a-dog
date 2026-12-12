@@ -139,6 +139,9 @@ export function defaultSettings(): RoomSettings {
   };
 }
 
+/** Long enough for a phone to be unlocked again before its game is dropped. */
+export const ABANDONED_AFTER_MS = 60_000;
+
 export class Room {
   code: string;
   hostToken: string;
@@ -161,6 +164,7 @@ export class Room {
   round: RoundState = emptyRound();
   usedPromptKeys = new Set<string>();
   pendingDrawingRetry: PendingDrawingRetry | null = null;
+  private shortSinceMs: number | null = null;
   currentRoundPromptViewers = new Set<string>();
   retiredScores = new Map<string, ScoreEntry>();
   awardStats = new Map<string, AwardStats>();
@@ -561,7 +565,30 @@ export class Room {
     this.resetToLobby();
   }
 
+  /** The host stopped the game: drop it and return everyone to the lobby. */
+  endGame(nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    this.resetToLobby();
+    return 'phaseChanged';
+  }
+
+  /** True once too few phones have been around for a while to carry on the running game. */
+  private abandoned(nowMs: number): boolean {
+    if (this.phase === 'lobby' || this.phase === 'finalScores') {
+      this.shortSinceMs = null;
+      return false;
+    }
+    const needed = this.gameMode === 'practice' && !this.game ? 1 : MIN_PLAYERS;
+    if (this.activePlayers().length >= needed) {
+      this.shortSinceMs = null;
+      return false;
+    }
+    this.shortSinceMs ??= nowMs;
+    return nowMs - this.shortSinceMs >= ABANDONED_AFTER_MS;
+  }
+
   private resetToLobby(): void {
+    this.shortSinceMs = null;
     this.game = null;
     this.phase = 'lobby';
     this.currentRound = 0;
@@ -809,6 +836,11 @@ export class Room {
   }
 
   advanceIfExpired(nowMs: number): EngineEvent | null {
+    if (this.abandoned(nowMs)) {
+      this.abandonPendingDrawingRetry();
+      this.resetToLobby();
+      return 'phaseChanged';
+    }
     if (this.game && this.phase === 'inGame') {
       const event = this.game.tick(nowMs);
       this.syncFromGame(nowMs);
@@ -1674,6 +1706,9 @@ function validateStroke(stroke: DrawingDoc['strokes'][number]): void {
   }
   if (stroke.points.length < 2) {
     throw new EngineError('stroke_too_short', 'A stroke needs at least two points.');
+  }
+  if (stroke.fill && stroke.points.length !== 2) {
+    throw new EngineError('invalid_drawing', 'A fill marks one spot.');
   }
   if (stroke.size === 0 || stroke.size > 32) {
     throw new EngineError('invalid_brush', 'Brush size is outside the allowed range.');

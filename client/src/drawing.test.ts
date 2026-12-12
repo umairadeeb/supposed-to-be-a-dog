@@ -115,7 +115,7 @@ describe('drawing utilities', () => {
       { ...drawing, height: CANVAS_HEIGHT - 1 },
       {
         ...drawing,
-        strokes: [{ ...drawing.strokes[0], color: '#abcdef' }]
+        strokes: [{ ...drawing.strokes[0], color: 'red' }]
       },
       {
         ...drawing,

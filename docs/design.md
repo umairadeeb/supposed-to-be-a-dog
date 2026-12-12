@@ -152,7 +152,7 @@ Animate only `transform` and `opacity`. The fake stamp and score arrivals are sh
 | `LookUpHero` | Up-arrow + own avatar for every look-up phone state |
 | `Deadline` | Large countdown on TV (`#deadline-text`). Drawing phones keep a clock; guessing and voting phones do not — the TV holds time. |
 | `QrCode` | Join QR |
-| `DrawingPadHost` | Mounts stroke pad (1024×768 logical). Phone tools are an icon plus ink swatch; idle stroke count stays off the art. |
+| `DrawingPadHost` | Mounts stroke pad (1024×768 logical). Phone tools (colours, the browser's colour picker with the last four picks, bucket fill, brush, undo, clear) sit behind an icon plus ink swatch; idle stroke count stays off the art. |
 | `ReactionBar` | Ephemeral emoji reactions |
 | `ProgressPanel` | Submission progress for display |
 | `ShowResults` | Server-timed TV tally, fake spotlight, truth, and standings |

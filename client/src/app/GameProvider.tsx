@@ -247,6 +247,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
   const snapshotRef = useRef<RoomSnapshot | null>(null);
   const reconnectSuppressedRef = useRef(false);
   const connectRef = useRef<(roomCode?: string) => void>(() => undefined);
+  const startOverRef = useRef<() => void>(() => undefined);
   const hostTokens = useMemo(() => new HostTokenCache(), []);
   const burstIdRef = useRef(0);
   const pendingSubmissionRef = useRef<PendingSubmission | null>(null);
@@ -607,6 +608,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           }, 1600);
           break;
         }
+        case 'roomClosed':
+          startOverRef.current();
+          break;
         case 'pong':
           syncServerTime(message.nowMs);
           break;
@@ -995,6 +999,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
     reconnectSuppressedRef.current = false;
     connectRef.current();
   }, [boot.attachCode, boot.role, commitPendingSubmission, hostTokens, resetPlayerJoin]);
+  startOverRef.current = startOver;
 
   const updateSettings = useCallback(
     (settings: RoomSettings) => {

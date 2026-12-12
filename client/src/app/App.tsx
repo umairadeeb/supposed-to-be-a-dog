@@ -44,11 +44,12 @@ function DisplayApp(): React.JSX.Element {
       body = <DisplayResults />;
       break;
     case 'finalScores':
-      body = snapshot.modeId && snapshot.modeId !== 'drawful' ? <ModeScreen display /> : <DisplayFinal />;
+      // Mode screens bring their own Shell; wrapping them again drew two headers.
+      if (snapshot.modeId && snapshot.modeId !== 'drawful') return <ModeScreen display />;
+      body = <DisplayFinal />;
       break;
     case 'inGame':
-      body = <ModeScreen display />;
-      break;
+      return <ModeScreen display />;
     default: {
       const _exhaustive: never = snapshot.phase;
       void _exhaustive;
