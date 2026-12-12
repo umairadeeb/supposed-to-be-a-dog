@@ -13,6 +13,9 @@ type Item =
 
 /** Points every real author in a chain earns for each vote that chain receives. */
 export const POINTS_PER_VOTE = 100;
+/** Points an item's author earns for each star, and how many stars a player may give. */
+export const POINTS_PER_STAR = 50;
+export const STARS_PER_PLAYER = 3;
 
 const PRESETS = {
   drawAndGuess: { textLimit: 40, suggest: true },
@@ -37,6 +40,8 @@ export class ChainGame implements ModeGame {
   private step = 0;
   private stage: 'step' | 'reveal' | 'vote' = 'step';
   private votes = new Map<string, number>();
+  /** voter id -> set of `chain:item` keys the voter starred during the reveal. */
+  private stars = new Map<string, Set<string>>();
   private submitted = new Set<string>();
   private suggestions = new Map<string, string>();
   private cursor = new RevealCursor(0);
@@ -84,6 +89,10 @@ export class ChainGame implements ModeGame {
       if (action === 'revealBack') this.cursor.back(nowMs);
       else this.cursor.skip();
       this.afterReveal(nowMs);
+      return 'snapshot';
+    }
+    if (action === 'star') {
+      this.toggleStar(playerId, payload);
       return 'snapshot';
     }
     if (action === 'vote') {
@@ -188,8 +197,14 @@ export class ChainGame implements ModeGame {
     }
     if (this.stage === 'reveal') {
       const { chain, upto } = this.revealPosition();
-      const items = this.chains[chain].slice(0, upto + 1).map((item) => this.publicItem(item));
+      const mine = viewerId !== null && role !== 'display' ? this.stars.get(viewerId) : undefined;
+      const items = this.chains[chain].slice(0, upto + 1).map((item, i) => ({
+        ...(this.publicItem(item) as object),
+        own: item.authorId === viewerId,
+        starred: mine?.has(`${chain}:${i}`) ?? false
+      }));
       return {
+        starsLeft: viewerId !== null && role !== 'display' ? STARS_PER_PLAYER - (mine?.size ?? 0) : 0,
         stage: 'reveal',
         chainIndex: chain,
         chains: n,
@@ -299,6 +314,7 @@ export class ChainGame implements ModeGame {
     this.deadlineMs = this.cursor.deadline;
     if (!this.cursor.done) return;
     if (this.voteMs === null) {
+      this.payOut();
       this.finished = true;
       this.deadlineMs = null;
       return;
@@ -336,14 +352,52 @@ export class ChainGame implements ModeGame {
 
   /** Each vote gives every real author in the chosen chain POINTS_PER_VOTE. */
   private finishVote(): void {
+    this.payOut();
+    this.finished = true;
+    this.deadlineMs = null;
+    this.turnToken += 1;
+  }
+
+  private payOut(): void {
+    for (const key of [...this.stars.values()].flatMap((set) => [...set])) {
+      const [chain, index] = key.split(':').map(Number);
+      const item = this.chains[chain]?.[index];
+      if (item && (item.kind === 'text' || item.kind === 'drawing')) this.host.addScore(item.authorId, POINTS_PER_STAR);
+    }
     for (const chain of this.votes.values()) {
       const authors = new Set(
         this.chains[chain].filter((item) => item.kind === 'text' || item.kind === 'drawing').map((item) => item.authorId)
       );
       for (const id of authors) this.host.addScore(id, POINTS_PER_VOTE);
     }
-    this.finished = true;
-    this.deadlineMs = null;
+  }
+
+  /** Star or unstar an item already shown in the reveal, never your own. */
+  private toggleStar(playerId: string, payload: unknown): void {
+    if (this.stage !== 'reveal') throw new EngineError('invalid_phase', 'Stars are given during the reveal.');
+    if (this.ids.indexOf(playerId) < 0) {
+      throw new EngineError('not_round_player', 'You joined after this game started. Watch this one.');
+    }
+    const body = (payload && typeof payload === 'object' ? payload : {}) as { index?: unknown };
+    const { chain, upto } = this.revealPosition();
+    const index = body.index;
+    if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index > upto) {
+      throw new EngineError('invalid_message', 'Pick an item that is on screen.');
+    }
+    const item = this.chains[chain][index];
+    if (item.authorId === playerId) throw new EngineError('own_guess', 'You cannot star your own item.');
+    if (item.kind !== 'text' && item.kind !== 'drawing') {
+      throw new EngineError('invalid_message', 'Nothing to star there.');
+    }
+    const key = `${chain}:${index}`;
+    const mine = this.stars.get(playerId) ?? new Set<string>();
+    if (mine.has(key)) {
+      mine.delete(key);
+    } else {
+      if (mine.size >= STARS_PER_PLAYER) throw new EngineError('no_stars_left', 'You have used all your stars.');
+      mine.add(key);
+    }
+    this.stars.set(playerId, mine);
     this.turnToken += 1;
   }
 

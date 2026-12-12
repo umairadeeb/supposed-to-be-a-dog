@@ -140,6 +140,32 @@ describe('chain game', () => {
       expect(early.phase).toBe('finalScores');
     });
 
+    it('stars: reveal items give 50 to their author, never your own, max 3, toggled', () => {
+      const room = chainRoom(5);
+      for (let step = 0; step < 5; step += 1) submitStep(room, 5, 20 + step);
+      // Chain 0 items are written by p1, p2, p3, p4, p5 in order; only shown items can be starred.
+      expectEngineError(() => room.modeAction('p1', 'star', { index: 0 }, 50), 'own_guess');
+      expectEngineError(() => room.modeAction('p1', 'star', { index: 1 }, 50), 'invalid_message');
+      room.modeAction('p5', 'star', { index: 0 }, 50);
+      expect(view(room, 'p5')).toMatchObject({ starsLeft: 2 });
+      expect(view(room, 'p5').items[0]).toMatchObject({ starred: true, own: false });
+      expect(view(room, 'p1').items[0]).toMatchObject({ starred: false, own: true });
+      room.modeAction('p5', 'star', { index: 0 }, 51);
+      expect(view(room, 'p5').starsLeft).toBe(3);
+      room.modeAction('p5', 'star', { index: 0 }, 52);
+      for (let i = 0; i < 3; i += 1) room.handleStartOrAdvance(53 + i);
+      room.modeAction('p5', 'star', { index: 1 }, 60);
+      room.modeAction('p5', 'star', { index: 2 }, 60);
+      expect(view(room, 'p5').starsLeft).toBe(0);
+      expectEngineError(() => room.modeAction('p5', 'star', { index: 3 }, 61), 'no_stars_left');
+      room.modeAction('p1', 'revealSkip', {}, 62);
+      expectEngineError(() => room.modeAction('p5', 'star', { index: 0 }, 63), 'invalid_phase');
+      // p1, p2 and p3 each got one star from p5 (50); nobody voted yet, so only stars pay.
+      room.handleStartOrAdvance(64);
+      expect(room.phase).toBe('finalScores');
+      expect([1, 2, 3, 4, 5].map((n) => room.players.get(`p${n}`)?.score)).toEqual([50, 50, 50, 0, 0]);
+    });
+
     it('ends when the players who have not voted disconnect', () => {
       const room = toVote();
       room.modeAction('p1', 'vote', { chain: 1 }, 60);

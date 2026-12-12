@@ -31,10 +31,11 @@ type ChainView =
     }
   | {
       stage: 'reveal';
+      starsLeft: number;
       chainIndex: number;
       chains: number;
       ownerName: string;
-      items: ChainItem[];
+      items: Array<ChainItem & { own?: boolean; starred?: boolean }>;
       index: number;
       count: number;
       canControl: boolean;
@@ -87,9 +88,28 @@ function Reveal({ view, controls }: { view: Extract<ChainView, { stage: 'reveal'
       </p>
       <div className="chain-items">
         {view.items.map((item, i) => (
-          <ItemCard key={i} item={item} />
+          <div key={i}>
+            <ItemCard item={item} />
+            {controls && (item.kind === 'text' || item.kind === 'drawing') && !item.own ? (
+              <Button
+                type="button"
+                variant={item.starred ? 'primary' : 'ghost'}
+                aria-pressed={Boolean(item.starred)}
+                aria-label={item.starred ? 'Remove star' : 'Star this'}
+                disabled={!item.starred && view.starsLeft <= 0}
+                onClick={() => send({ type: 'modeAction', action: 'star', payload: { index: i } })}
+              >
+                {item.starred ? '★ Starred' : '☆ Star'}
+              </Button>
+            ) : null}
+          </div>
         ))}
       </div>
+      {controls && view.starsLeft >= 0 ? (
+        <p className="muted">
+          {view.starsLeft} {view.starsLeft === 1 ? 'star' : 'stars'} left. A star gives that player 50 points.
+        </p>
+      ) : null}
       {controls && view.canControl ? (
         <div className="chain-controls">
           <Button variant="ghost" onClick={() => send({ type: 'modeAction', action: 'revealBack' })}>

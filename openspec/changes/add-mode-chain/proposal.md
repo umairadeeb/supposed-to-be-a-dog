@@ -12,7 +12,7 @@ The owner wants "draw and guess" and "Chinese whispers" modes. Both, as describe
 - Chains pass in a rotation so that each player works on a different chain each step, never on their own chain twice. Number of steps is configurable and capped by player count; default min(players, 8).
 - Each step has its own timer; a missing submission is filled with a placeholder.
 - End-of-game reveal shows each chain from the first word to the last picture, one item at a time, host-driven (phone-reveal).
-- After the reveal, every player votes for a favourite chain (not the one they started). Each vote gives every real author in that chain 100 points; the owner confirmed they want voting and scoring.
+- After the reveal, every player votes for a favourite chain (not the one they started). Each vote gives every real author in that chain 100 points. During the reveal each player can also star up to 3 items (not their own); each star gives that item's author 50 points; the owner confirmed they want voting and scoring.
 
 ## Capabilities
 
