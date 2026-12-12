@@ -25,6 +25,7 @@ export const MAX_FRAME_BYTES = 1024 * 1024;
 export const RATE_LIMIT_BURST = 40;
 export const RATE_LIMIT_PER_SECOND = 20;
 const MAINTENANCE_INTERVAL_MS = 1000;
+const SILENT_SOCKET_MS = 45_000;
 const UUID_RE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$/i;
 
 export interface AppOptions {
@@ -285,10 +286,23 @@ export function createApp(options: AppOptions): App {
       return;
     }
     const source = clientSource(req.socket.remoteAddress, req.headers['x-forwarded-for'], trustProxy);
-    wss.handleUpgrade(req, socket, head, (ws) => handleSocket(state, ws, query, source));
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      lastHeard.set(ws, state.now());
+      ws.on('message', () => lastHeard.set(ws, state.now()));
+      handleSocket(state, ws, query, source);
+    });
   });
 
-  const tick = (): void => maintenance(state);
+  // A locked or vanished phone can leave its socket open for minutes. Clients send a heartbeat
+  // every 15 s, so a socket that has been silent for three of them is dropped.
+  const lastHeard = new WeakMap<WebSocket, number>();
+  const tick = (): void => {
+    const now = state.now();
+    for (const ws of wss.clients) {
+      if (now - (lastHeard.get(ws) ?? now) >= SILENT_SOCKET_MS) ws.terminate();
+    }
+    maintenance(state);
+  };
   const timer = options.autoMaintenance === false ? null : setInterval(tick, MAINTENANCE_INTERVAL_MS);
   timer?.unref();
 
@@ -541,8 +555,30 @@ function handleClientMessage(state: AppState, session: SessionKey, message: Clie
       return sendReaction(state, session, message.emoji);
     case 'heartbeat':
       return sendToClient(state, session, { type: 'pong', nowMs: state.now() });
+    case 'endGame':
+      if (!message.close) {
+        return controllerAction(state, session, 'Only the TV display or the host phone can end the game.', (room) =>
+          room.endGame(state.now())
+        );
+      }
+      return closeRoom(state, session);
     case 'leaveRoom':
       return disconnectClient(state, session);
+  }
+}
+
+/** The host shut the room: forget it and send everyone back to their start screen. */
+function closeRoom(state: AppState, session: SessionKey): void {
+  const roomCode = authorizedControllerRoomCode(state, session);
+  if (roomCode === null) {
+    sendError(state, session, 'not_authorized', 'Only the TV display or the host phone can end the game.');
+    return;
+  }
+  state.rooms.delete(roomCode);
+  for (const conn of state.connections.values()) {
+    if (conn.roomCode !== roomCode) continue;
+    conn.roomCode = null;
+    conn.outbound.deliver({ type: 'roomClosed' });
   }
 }
 

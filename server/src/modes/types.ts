@@ -13,6 +13,8 @@ export interface ModeHost {
   rng: typeof rng;
   /** The prompts this room draws from (built-in, custom or server pack), in no particular order. */
   prompts(): readonly string[];
+  /** Single drawable words for a level (easy, medium, hard, mixed); a custom or server pack replaces them. */
+  words(level: string): readonly string[];
 }
 
 export interface ModeGame {

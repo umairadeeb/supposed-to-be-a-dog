@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext, type Page } from '@playwright/test';
 import { createPlayers, drawStroke, makeAppUrl } from './helpers';
 
 test('three phones play Draw Chain with no TV: create, play, reveal', async ({ baseURL, browser }) => {
@@ -49,6 +50,9 @@ test('three phones play Draw Chain with no TV: create, play, reveal', async ({ b
     await expect(host.getByText('That was the chain.')).toBeVisible();
     await expect(host.getByText('— 300').first()).toBeVisible();
     await expect(guests[0].getByText('That was the chain.')).toBeVisible();
+    // Anyone can leave the finished room and land on the join screen to host or join again.
+    await guests[0].getByRole('button', { name: 'Leave room' }).click();
+    await expect(guests[0].getByRole('button', { name: 'Host a new game' })).toBeVisible();
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }

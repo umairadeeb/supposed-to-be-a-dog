@@ -76,7 +76,7 @@ components:
   client_drawing:
     purpose: Drawing pad, stroke capture, simplification, rendering, limits
     location: client/src/drawing.ts
-    description: Handles canvas touch/mouse input, stroke simplification, drawing rendering, and enforces MAX_STROKES (220) and MAX_POINTS_PER_STROKE (180) limits.
+    description: Handles canvas touch/mouse input, stroke simplification, drawing rendering, bucket fill (fill.ts) and custom colors, and enforces MAX_STROKES (220) and MAX_POINTS_PER_STROKE (180) limits.
     tech_stack:
       - typescript
     depends_on: []

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { DrawingPad, renderDrawing } from '../../drawing';
+import { armFullscreenOnTap } from '../../fullscreen';
 import type { DrawingDoc } from '../../protocol';
 
 interface DrawingPadHostProps {
@@ -38,6 +39,17 @@ export function DrawingPadHost({
     lockedRef.current = locked;
     padRef.current?.setLocked(locked);
   }, [locked, padRef]);
+
+  // While a pad is on screen the page is in drawing mode: phones go landscape-only (CSS) and
+  // the first tap asks for full screen.
+  useEffect(() => {
+    document.documentElement.classList.add('has-draw-pad');
+    const disarm = armFullscreenOnTap();
+    return () => {
+      document.documentElement.classList.remove('has-draw-pad');
+      disarm();
+    };
+  }, []);
 
   // Mount the imperative DrawingPad once. Callbacks stay in refs so ready/submit
   // re-renders never destroy live ink. flushSync portals the submit dock before paint

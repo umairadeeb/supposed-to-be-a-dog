@@ -57,6 +57,7 @@ interface Stroke {
   color: string;
   size: number;
   points: Array<[number, number]>;
+  fill?: boolean;
 }
 
 type Stage = 'choose' | 'draw' | 'summary';
@@ -97,18 +98,20 @@ export class SkribblGame implements ModeGame {
   private readonly rounds: number;
   private readonly drawMs: number;
   private readonly hints: boolean;
+  private readonly level: string;
   private pool: string[];
 
   constructor(private host: ModeHost, settings: ModeSettings) {
     this.rounds = Number(settings.rounds);
     this.drawMs = Number(settings.drawSeconds) * 1000;
     this.hints = settings.hints !== false;
+    this.level = typeof settings.difficulty === 'string' ? settings.difficulty : 'easy';
     this.totalRounds = this.rounds;
     this.pool = this.usableWords();
   }
 
   private usableWords(): string[] {
-    return shuffle(this.host.prompts().filter((w) => w.length >= 3 && w.length <= 30));
+    return shuffle(this.host.words(this.level).filter((w) => w.length >= 3 && w.length <= 30));
   }
 
   participants(): string[] {
@@ -328,6 +331,7 @@ export class SkribblGame implements ModeGame {
       throw new EngineError('not_artist', 'Only the artist can draw.');
     }
     const { id, color, size, points } = body;
+    const fill = body.fill === true;
     if (
       typeof id !== 'number' || !Number.isInteger(id) ||
       typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color) ||
@@ -361,10 +365,10 @@ export class SkribblGame implements ModeGame {
     }
     turn.recent.push(nowMs);
     turn.pointCount += clean.length;
-    if (startsStroke) turn.strokes.push({ id, color, size, points: clean });
+    if (startsStroke) turn.strokes.push({ id, color, size, points: clean, ...(fill ? { fill } : {}) });
     else last.points.push(...clean);
     turn.seq += 1;
-    this.stream = { kind: 'batch', seq: turn.seq, id, color, size, points: clean };
+    this.stream = { kind: 'batch', seq: turn.seq, id, color, size, points: clean, ...(fill ? { fill } : {}) };
     return 'stream';
   }
 
@@ -431,6 +435,7 @@ export class SkribblGame implements ModeGame {
       strokes: turn.strokes.map((s) => ({
         color: s.color,
         size: s.size,
+        ...(s.fill ? { fill: true } : {}),
         points: s.points.length >= 2 ? s.points.map(([x, y]) => ({ x, y })) : [...s.points, s.points[0]].map(([x, y]) => ({ x, y }))
       }))
     };

@@ -91,7 +91,7 @@ export function DisplayResults(): React.JSX.Element {
 }
 
 export function DisplayFinal(): React.JSX.Element {
-  const { snapshot, status, errorMessage, clearError, send, setErrorMessage } = useGame();
+  const { snapshot, status, errorMessage, clearError, send, setErrorMessage, startOver } = useGame();
   const [advancePending, setAdvancePending] = useState<ReplayAction | null>(null);
   const priorStatusRef = useRef(status);
   const replay = snapshot ? finalReplayPlan(snapshot) : null;
@@ -171,6 +171,11 @@ export function DisplayFinal(): React.JSX.Element {
             ) : null
           }
         />
+        {replay?.action === null ? (
+          <Button variant="secondary" onClick={startOver}>
+            New room
+          </Button>
+        ) : null}
       </div>
       <ReactionBursts />
     </>

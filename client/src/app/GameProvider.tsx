@@ -90,6 +90,8 @@ interface GameContextValue {
   attachCode: string;
   setName: (name: string) => void;
   cancelJoin: () => void;
+  /** Leave this room: a phone goes back to the join screen, the TV opens a fresh room. */
+  startOver: () => void;
   send: (message: ClientMessage) => boolean;
   submitAction: (
     kind: SubmissionKind,
@@ -245,6 +247,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
   const snapshotRef = useRef<RoomSnapshot | null>(null);
   const reconnectSuppressedRef = useRef(false);
   const connectRef = useRef<(roomCode?: string) => void>(() => undefined);
+  const startOverRef = useRef<() => void>(() => undefined);
   const hostTokens = useMemo(() => new HostTokenCache(), []);
   const burstIdRef = useRef(0);
   const pendingSubmissionRef = useRef<PendingSubmission | null>(null);
@@ -605,6 +608,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           }, 1600);
           break;
         }
+        case 'roomClosed':
+          startOverRef.current();
+          break;
         case 'pong':
           syncServerTime(message.nowMs);
           break;
@@ -973,6 +979,28 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
     setErrorMessage('');
   }, [resetPlayerJoin]);
 
+  const startOver = useCallback(() => {
+    if (boot.role === 'player') {
+      resetPlayerJoin();
+      return;
+    }
+    if (boot.attachCode) {
+      // A TV attached to a phone's room owns nothing: go to the plain TV page for a new room.
+      window.location.assign('/');
+      return;
+    }
+    const oldCode = snapshotRef.current?.roomCode ?? hostTokens.activeRoomCode();
+    if (oldCode) {
+      hostTokens.delete(oldCode);
+    }
+    snapshotRef.current = null;
+    setSnapshot(null);
+    commitPendingSubmission(null);
+    reconnectSuppressedRef.current = false;
+    connectRef.current();
+  }, [boot.attachCode, boot.role, commitPendingSubmission, hostTokens, resetPlayerJoin]);
+  startOverRef.current = startOver;
+
   const updateSettings = useCallback(
     (settings: RoomSettings) => {
       send({ type: 'updateRoomSettings', settings });
@@ -1018,6 +1046,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       attachCode: boot.attachCode,
       setName,
       cancelJoin,
+      startOver,
       send,
       submitAction,
       updateSettings,
@@ -1048,6 +1077,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       createRoom,
       setName,
       cancelJoin,
+      startOver,
       send,
       submitAction,
       updateSettings,

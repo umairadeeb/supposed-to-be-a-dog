@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { defaultRoomSettings, type GameAward, type RoomSnapshot } from '../src/protocol';
 import { assertAllWithinViewport } from './helpers';
 

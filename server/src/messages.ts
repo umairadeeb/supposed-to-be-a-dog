@@ -7,7 +7,7 @@ const u16 = z.number().int().min(0).max(65535);
 const u64 = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 const point = z.object({ x: u16, y: u16 });
-const stroke = z.object({ color: z.string(), size: u8, points: z.array(point) });
+const stroke = z.object({ color: z.string(), size: u8, points: z.array(point), fill: z.boolean().optional() });
 export const drawingDoc = z.object({ width: u16, height: u16, strokes: z.array(stroke) });
 
 export const roomSettings = z.object({
@@ -46,7 +46,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     settings: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()]))
   }),
   z.object({ type: z.literal('modeAction'), action: z.string().max(40), payload: z.unknown().optional() }),
-  z.object({ type: z.literal('leaveRoom') })
+  z.object({ type: z.literal('leaveRoom') }),
+  z.object({ type: z.literal('endGame'), close: z.boolean() })
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
