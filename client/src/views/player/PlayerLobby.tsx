@@ -12,6 +12,7 @@ import { PlayerAvatar } from '../../components/ui/PlayerAvatar';
 import { ModePicker } from '../../components/ui/ModePicker';
 import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
+import { ShareQr } from '../../components/ui/ShareQr';
 import { Shell } from '../../components/ui/Shell';
 import { SpectatorBanner } from '../../components/ui/SpectatorBanner';
 
@@ -126,6 +127,7 @@ export function PlayerLobby(): React.JSX.Element {
             </p>
           ) : null}
           {readyNote ? <p className="player-ready-meter">{readyNote}</p> : null}
+          {isHost ? <ShareQr roomCode={snapshot.roomCode} /> : null}
           {isHost ? (
             <>
               <Button

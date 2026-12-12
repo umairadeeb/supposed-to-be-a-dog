@@ -272,3 +272,35 @@ textarea {
     transform: none;
   }
 }
+
+/* Host-phone share QR overlay */
+.share-qr {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(21, 10, 56, 0.92);
+  overflow-y: auto;
+}
+
+.share-qr-card {
+  display: grid;
+  gap: 12px;
+  width: min(92vw, 440px);
+  text-align: center;
+}
+
+.share-qr-code {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #ffd23f;
+}
+
+.share-qr-url {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #fff;
+}
