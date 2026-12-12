@@ -24,7 +24,7 @@ export const MODES: readonly ModeMeta[] = [
     id: 'drawful',
     name: 'Fake It',
     description: 'Draw a prompt, write fake answers, vote for the truth.',
-    minPlayers: 3,
+    minPlayers: 2,
     maxPlayers: 20,
     // Drawful keeps its own room settings (rounds, timers, prompt pack).
     settings: []
@@ -33,7 +33,7 @@ export const MODES: readonly ModeMeta[] = [
     id: 'skribbl',
     name: 'Live Draw',
     description: 'One player draws live, everyone else races to guess the word.',
-    minPlayers: 3,
+    minPlayers: 2,
     maxPlayers: 20,
     settings: [
       { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 5, step: 1, default: 2 },
@@ -45,7 +45,7 @@ export const MODES: readonly ModeMeta[] = [
     id: 'chain',
     name: 'Draw Chain',
     description: 'Write, draw and guess in a chain. Watch how it drifts.',
-    minPlayers: 3,
+    minPlayers: 2,
     maxPlayers: 20,
     settings: [
       {

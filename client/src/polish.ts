@@ -1,6 +1,6 @@
 import type { GamePhase, RoundResult, ScoreEntry } from './protocol';
 
-/** Party mode starts at three; the lobby offers a separate unscored solo Practice action. */
+/** Party mode starts at two; the lobby offers a separate unscored solo Practice action. */
 export const RECOMMENDED_PARTY_SIZE = 3;
 
 type RoundOutcomeInput = Pick<

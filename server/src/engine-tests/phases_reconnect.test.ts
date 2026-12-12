@@ -214,8 +214,9 @@ describe('phases_reconnect', () => {
     expect(room.phase).toBe('lobby');
   });
 
-  it('party_start_rejects_two_connected_players', () => {
+  it('party_start_rejects_one_connected_player', () => {
     const room = roomWithPlayers();
+    room.markDisconnected('p2', 10);
     room.markDisconnected('p3', 11);
     expectEngineError(() => room.handleStartOrAdvance(100), 'not_enough_players');
     expect(room.phase).toBe('lobby');

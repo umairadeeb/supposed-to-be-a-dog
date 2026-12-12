@@ -1,6 +1,6 @@
 import type { ClientMessage, GamePhase, RoomSnapshot } from './protocol';
 
-export const PARTY_MIN_PLAYERS = 3;
+export const PARTY_MIN_PLAYERS = 2;
 
 export function supportsPracticeMode(
   snapshot: Pick<RoomSnapshot, 'gameMode'>
@@ -40,21 +40,12 @@ export function finalReplayPlan(snapshot: RoomSnapshot): FinalReplayPlan {
     };
   }
 
-  if (connectedCount === 2 && practiceSupported) {
-    return {
-      action: null,
-      label: previousPractice ? 'Practice Again' : 'Play Again',
-      guidance: 'Invite one more for Party, or leave one phone connected for Practice.',
-      connectedCount
-    };
-  }
-
   const phonesNeeded = Math.max(0, PARTY_MIN_PLAYERS - connectedCount);
   return {
     action: null,
     label: previousPractice ? 'Practice Again' : 'Play Again',
     guidance: practiceSupported
-      ? 'Reconnect one phone for Practice, or three for Party.'
+      ? 'Reconnect one phone for Practice, or two for Party.'
       : `Reconnect ${phonesNeeded} more ${phonesNeeded === 1 ? 'phone' : 'phones'} for Party.`,
     connectedCount
   };

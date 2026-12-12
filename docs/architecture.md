@@ -35,7 +35,7 @@ stateDiagram-v2
   FinalScores --> Drawing: Party / Practice replay
 ```
 
-1. **Lobby** — display creates room + QR/code; phones join; the host phone picks a pace and prompt pack. Party requires three connected phones; one phone can explicitly start unscored Practice.
+1. **Lobby** — display creates room + QR/code; phones join; the host phone picks a pace and prompt pack. Party requires two connected phones; one phone can explicitly start unscored Practice.
 2. **Drawing** — each connected non-spectator draws an assigned prompt and submits once they have ink.
 3. **Guessing** — one drawing at a time; non-artist players submit titles; reactions allowed. The server accepts every sanitized title without revealing whether it matches the truth or another player's title.
 4. **Voting** — non-artists pick the real prompt; artist watches; reactions allowed. A normalized truth match is omitted from the fake list and becomes that player's locked correct vote. Normalized duplicate fakes share one option, and every coauthor is blocked from voting for it. If no fake remains, the server skips the trivial truth-only ballot: truth matchers keep their locked correct votes, non-submitters receive no vote, and a turn with no guesses awards nothing.
