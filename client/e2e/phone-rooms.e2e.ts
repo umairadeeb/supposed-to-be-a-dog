@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type BrowserContext, type Page } from '@playwright/test';
 import { createPlayers, drawStroke, makeAppUrl } from './helpers';
 
 test('three phones play Draw Chain with no TV: create, play, reveal', async ({ baseURL, browser }) => {

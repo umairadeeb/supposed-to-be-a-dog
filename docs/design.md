@@ -164,3 +164,7 @@ Do / Don't:
 - Do keep phone controls thumb-sized.
 - Don't clutter the first viewport with stats strips or chip clouds.
 - Don't use purple accent or cream paper textures.
+
+## Phone drawing: landscape only
+
+While a drawing pad is mounted, `html.has-draw-pad` is set and `client/src/design/landscape.css` applies. An upright phone shows a "Turn your phone sideways to draw" cover. A sideways phone shows the canvas full height, a small prompt and clock chip, one menu button (colors, brush size, undo, clear, full screen) and Submit once there is ink. The first tap asks for full screen; leaving it from the menu is remembered for the session. iPhone Safari has no full screen for web pages, so it only applies when the game is installed to the home screen. Older e2e flows switch the cover off (`client/e2e/fixtures.ts`); `landscape.e2e.ts` tests the real behaviour.

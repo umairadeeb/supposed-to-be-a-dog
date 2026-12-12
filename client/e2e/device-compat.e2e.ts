@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import {
   assertDisplayLobbyLayout,
   expectNoHorizontalOverflow,

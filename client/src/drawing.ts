@@ -1,5 +1,6 @@
-import { Eraser, Palette, Trash2, Undo2, createElement as createIconElement, type IconNode } from 'lucide';
+import { Eraser, Maximize, Minimize, Palette, Trash2, Undo2, createElement as createIconElement, type IconNode } from 'lucide';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, type DrawingDoc, type Point, type Stroke } from './protocol';
+import { LANDSCAPE_PHONE_QUERY, enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 
 const COLORS = ['#111111', '#ff595e', '#ffca3a', '#34d399', '#1982c4', '#6a4c93', '#f957a8', '#ffffff'];
 const SIZES = [3, 6, 10, 16];
@@ -30,7 +31,7 @@ const MAX_ACTIVE_POINTS = MAX_POINTS_PER_STROKE * 2;
 const POINT_DISTANCE_THRESHOLD = 4;
 const CLEAR_ARM_MS = 3000;
 const PORTRAIT_DRAWING_QUERY = '(max-width: 699px) and (orientation: portrait)';
-const COMPACT_TOOLS_QUERY = '(max-width: 699px)';
+const COMPACT_TOOLS_QUERY = '(max-width: 699px) and (orientation: portrait)';
 const PORTRAIT_FRAME_SCALE = CANVAS_HEIGHT / CANVAS_WIDTH;
 const PORTRAIT_FRAME_WIDTH = CANVAS_HEIGHT * PORTRAIT_FRAME_SCALE;
 const PORTRAIT_FRAME_LEFT = (CANVAS_WIDTH - PORTRAIT_FRAME_WIDTH) / 2;
@@ -160,7 +161,10 @@ export class DrawingPad {
   private readonly toolsSlot: HTMLElement | undefined;
   private readonly portraitDrawingMedia: MediaQueryList;
   private readonly compactToolsMedia: MediaQueryList;
+  private readonly landscapePhoneMedia: MediaQueryList;
+  private readonly fullscreenButton: HTMLButtonElement | null = null;
   private locked = false;
+  private toolsCollapsed: boolean;
   private clearArmed = false;
   private clearArmTimer: number | null = null;
   private readonly handlePortraitDrawingChange = (): void => {
@@ -169,12 +173,16 @@ export class DrawingPad {
   private readonly handleCompactToolsChange = (): void => {
     this.placeTools();
   };
+  private readonly handleFullscreenChange = (): void => {
+    this.syncFullscreenButton();
+  };
 
   constructor(onChange: () => void, submitSlot?: HTMLElement, toolsSlot?: HTMLElement) {
     this.onChange = onChange;
     this.toolsSlot = toolsSlot;
     this.portraitDrawingMedia = window.matchMedia(PORTRAIT_DRAWING_QUERY);
     this.compactToolsMedia = window.matchMedia(COMPACT_TOOLS_QUERY);
+    this.landscapePhoneMedia = window.matchMedia(LANDSCAPE_PHONE_QUERY);
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'draw-canvas';
     this.canvas.width = CANVAS_WIDTH;
@@ -291,11 +299,23 @@ export class DrawingPad {
       this.updateStatus();
     });
     actionTools.appendChild(this.clearButton);
+    if (fullscreenSupported()) {
+      this.fullscreenButton = document.createElement('button');
+      this.fullscreenButton.type = 'button';
+      this.fullscreenButton.className = 'tool-button fullscreen-button';
+      this.fullscreenButton.addEventListener('click', () => {
+        void (isFullscreen() ? exitFullscreen() : enterFullscreen());
+      });
+      document.addEventListener('fullscreenchange', this.handleFullscreenChange);
+      this.syncFullscreenButton();
+      actionTools.appendChild(this.fullscreenButton);
+    }
     toolbar.append(colorTools, sizeTools, actionTools);
 
     this.toolsDrawer = document.createElement('details');
     this.toolsDrawer.className = 'tools-drawer';
-    this.toolsDrawer.open = !this.compactToolsMedia.matches;
+    this.toolsCollapsed = this.compactToolsMedia.matches || this.landscapePhoneMedia.matches;
+    this.toolsDrawer.open = !this.toolsCollapsed;
     this.toolsDrawer.append(this.toolsSummary, toolbar);
 
     const canvasStage = document.createElement('div');
@@ -311,13 +331,30 @@ export class DrawingPad {
     this.placeTools();
     this.portraitDrawingMedia.addEventListener('change', this.handlePortraitDrawingChange);
     this.compactToolsMedia.addEventListener('change', this.handleCompactToolsChange);
+    this.landscapePhoneMedia.addEventListener('change', this.handleCompactToolsChange);
     this.bindPointerEvents();
     this.redraw();
     this.updateStatus();
   }
 
+  private syncFullscreenButton(): void {
+    const button = this.fullscreenButton;
+    if (!button) return;
+    const full = isFullscreen();
+    button.replaceChildren(
+      createIconElement(full ? Minimize : Maximize, { 'aria-hidden': 'true', width: 18, height: 18 }),
+      document.createTextNode(full ? ' Exit full screen' : ' Full screen')
+    );
+  }
+
   private placeTools(): void {
-    this.toolsDrawer.open = !this.compactToolsMedia.matches;
+    // Only re-pick open/closed when the layout really switched, so a resize (full screen hiding
+    // the browser bars) does not snap the menu shut under the player's finger.
+    const collapsed = this.compactToolsMedia.matches || this.landscapePhoneMedia.matches;
+    if (collapsed !== this.toolsCollapsed) {
+      this.toolsCollapsed = collapsed;
+      this.toolsDrawer.open = !collapsed;
+    }
     if (this.compactToolsMedia.matches && this.toolsSlot) {
       this.toolsSlot.appendChild(this.toolsDrawer);
       return;
@@ -388,6 +425,8 @@ export class DrawingPad {
   destroy(): void {
     this.portraitDrawingMedia.removeEventListener('change', this.handlePortraitDrawingChange);
     this.compactToolsMedia.removeEventListener('change', this.handleCompactToolsChange);
+    this.landscapePhoneMedia.removeEventListener('change', this.handleCompactToolsChange);
+    document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
     this.toolsDrawer.remove();
     if (this.clearArmTimer !== null) {
       window.clearTimeout(this.clearArmTimer);

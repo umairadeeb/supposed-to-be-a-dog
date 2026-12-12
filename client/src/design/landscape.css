@@ -1,0 +1,209 @@
+/*
+ * Phone drawing: landscape only, canvas first.
+ * html.has-draw-pad is set while a drawing pad is mounted (DrawingPadHost).
+ * Held upright, a phone shows a "turn your phone" cover; held sideways, the canvas fills the
+ * screen with one small menu button (the tools drawer) and a small prompt chip.
+ */
+
+@media (orientation: portrait) and (max-width: 699px) {
+  html.has-draw-pad body::after {
+    content: "Turn your phone sideways to draw. If nothing happens, switch off rotation lock.";
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #150a38;
+    color: #fff;
+    font-family: var(--font-display, inherit);
+    font-size: 1.6rem;
+    text-align: center;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  html.has-draw-pad,
+  html.has-draw-pad body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.has-draw-pad .shell-chrome,
+  html.has-draw-pad .atmosphere,
+  html.has-draw-pad .draw-status,
+  html.has-draw-pad .play-panel > .muted,
+  html.has-draw-pad .play-panel > .eyebrow,
+  html.has-draw-pad .tools-summary-swatch {
+    display: none;
+  }
+
+  html.has-draw-pad .app-shell,
+  html.has-draw-pad .player-stack {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    min-height: 0;
+  }
+
+  html.has-draw-pad .play-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #0e0626;
+    box-shadow: none;
+  }
+
+  /* The word and the clock: a small chip over the corner, never in the way of a stroke. */
+  html.has-draw-pad .turn-header {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(21, 10, 56, 0.82);
+    pointer-events: none;
+  }
+
+  html.has-draw-pad .turn-header .prompt,
+  html.has-draw-pad .turn-header #prompt-text {
+    max-width: 38vw;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.8rem !important;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.has-draw-pad .turn-header .turn-timing-controls,
+  html.has-draw-pad .turn-header .turn-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+
+  html.has-draw-pad .turn-header .deadline {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.8rem !important;
+  }
+
+  html.has-draw-pad .turn-header .deadline svg {
+    display: none;
+  }
+
+  html.has-draw-pad .drawing-pad-host,
+  html.has-draw-pad .drawing-pad {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+
+  html.has-draw-pad .canvas-stage {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: calc(100svh * 4 / 3);
+    max-width: 100%;
+    height: 100%;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  html.has-draw-pad .draw-canvas {
+    position: static;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: none;
+  }
+
+  /* One small menu button, top right; it opens colours, brush size, undo, clear, full screen. */
+  html.has-draw-pad .tools-drawer {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 10;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    contain: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.has-draw-pad .tools-summary {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(21, 10, 56, 0.9);
+    color: #fff;
+  }
+
+  html.has-draw-pad .tools-drawer[open] .draw-toolbar {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    display: grid;
+    gap: 8px;
+    width: min(320px, 60vw);
+    max-height: calc(100svh - 70px);
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(21, 10, 56, 0.96);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Submit appears once there is ink, bottom right, beside the canvas. */
+  html.has-draw-pad .submit-slot-host {
+    display: contents;
+  }
+
+  html.has-draw-pad .submit-dock {
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 9;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  html.has-draw-pad .submit-dock .submit-help {
+    display: none;
+  }
+
+  html.has-draw-pad .drawing-submit-status {
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    z-index: 9;
+    transform: translateX(-50%);
+  }
+}

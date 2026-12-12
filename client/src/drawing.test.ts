@@ -480,7 +480,7 @@ describe('drawing utilities', () => {
   it('moves compact phone tools into a provided slot instead of covering the pad', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
       ({
-        matches: query === '(max-width: 699px)',
+        matches: query === '(max-width: 699px) and (orientation: portrait)',
         media: query,
         onchange: null,
         addListener: vi.fn(),
