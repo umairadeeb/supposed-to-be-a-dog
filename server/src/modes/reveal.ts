@@ -42,6 +42,10 @@ export class RevealCursor {
     this.deadlineMs = null;
   }
 
+  shift(ms: number): void {
+    if (this.deadlineMs !== null) this.deadlineMs += ms;
+  }
+
   /** True when the timer moved the cursor. */
   tick(nowMs: number): boolean {
     if (this.done || this.deadlineMs === null || nowMs < this.deadlineMs) return false;

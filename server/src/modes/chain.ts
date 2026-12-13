@@ -148,6 +148,11 @@ export class ChainGame implements ModeGame {
     return 'phaseChanged';
   }
 
+  shift(ms: number): void {
+    if (this.deadlineMs !== null) this.deadlineMs += ms;
+    this.cursor?.shift(ms);
+  }
+
   tick(nowMs: number): EngineEvent | null {
     if (this.stage === 'vote') {
       if (this.deadlineMs !== null && nowMs >= this.deadlineMs) {

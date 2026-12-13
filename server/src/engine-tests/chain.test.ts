@@ -166,10 +166,10 @@ describe('chain game', () => {
       expect([1, 2, 3, 4, 5].map((n) => room.players.get(`p${n}`)?.score)).toEqual([50, 50, 50, 0, 0]);
     });
 
-    it('ends when the players who have not voted disconnect', () => {
+    it('ends when the only player who has not voted disconnects', () => {
       const room = toVote();
       room.modeAction('p1', 'vote', { chain: 1 }, 60);
-      room.markDisconnected('p2', 61);
+      room.modeAction('p2', 'vote', { chain: 0 }, 60);
       room.markDisconnected('p3', 61);
       room.advanceIfReady(62);
       expect(room.phase).toBe('finalScores');

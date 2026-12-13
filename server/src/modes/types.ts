@@ -33,6 +33,8 @@ export interface ModeGame {
   advance(nowMs: number): EngineEvent;
   /** Timer check; return an event if anything changed. */
   tick(nowMs: number): EngineEvent | null;
+  /** Move every running timer later by `ms` (the game was paused that long). */
+  shift(ms: number): void;
   /** A player connected or disconnected. */
   rosterChanged(nowMs: number): EngineEvent | null;
   /** What this viewer may see. Never include another player's secrets. */

@@ -21,6 +21,7 @@ class BoomGame implements ModeGame {
   tick(): never {
     throw new Error('boom');
   }
+  shift(): void {}
   rosterChanged = (): null => null;
   view = (): unknown => ({ ok: true });
   scores = (): never[] => [];

@@ -132,6 +132,8 @@ export interface ScoreEvent {
 }
 
 export interface RoomSnapshot {
+  /** True while a running game waits for enough players. */
+  paused?: boolean;
   roomCode: string;
   phase: GamePhase;
   players: PlayerPublic[];
