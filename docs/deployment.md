@@ -42,6 +42,21 @@ Root `Dockerfile` builds the client (Node 22), bundles the Node server with esbu
 - `SUPPOSED_DOG_BIND=0.0.0.0:3000`
 - port `3000` exposed
 
+## Docker Compose and Komodo
+
+`compose.yaml` builds the root `Dockerfile` and runs one container, with a healthcheck on `/api/health` and a read-only filesystem.
+
+| Variable (set in the Komodo stack environment) | Purpose | Default |
+|---|---|---|
+| `SUPPOSED_DOG_PORT` | Host port that Nginx Proxy Manager forwards to | `3000` |
+| `SUPPOSED_DOG_PACKS_HOST_DIR` | Host folder of prompt packs, mounted read-only | `./packs` |
+
+1. In Komodo, create a Stack from this Git repository with `compose.yaml` as the compose file, and deploy it. Komodo builds the image on the server.
+2. Set `SUPPOSED_DOG_PACKS_HOST_DIR` to an absolute path outside the stack's checkout, so a fresh clone cannot remove your packs. See [Server prompt packs](#server-prompt-packs-optional) for the file format.
+3. In Nginx Proxy Manager, add a Proxy Host that forwards `http` to the Docker host and `SUPPOSED_DOG_PORT`. Turn on **Websockets Support**, request a certificate and turn on **Force SSL**.
+
+HTTPS is needed for phones to keep their screens awake. The stack trusts `X-Forwarded-For`, so the published port must be reachable only by the proxy and your own network.
+
 ## HTTP routes
 
 | Route | Role |

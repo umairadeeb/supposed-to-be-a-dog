@@ -10,3 +10,4 @@ scripts/tvbro-device/.cache/
 graphify-out/
 server/node_modules/
 server/dist/
+packs/

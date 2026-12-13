@@ -11,3 +11,9 @@ client/.vite
 
 *.log
 *.tmp
+packs
+server/node_modules
+server/dist
+client/artifacts
+graphify-out
+.claude
