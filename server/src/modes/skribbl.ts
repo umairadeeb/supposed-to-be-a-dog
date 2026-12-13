@@ -160,6 +160,10 @@ export class SkribblGame implements ModeGame {
     return 'phaseChanged';
   }
 
+  shift(ms: number): void {
+    if (this.deadlineMs !== null) this.deadlineMs += ms;
+  }
+
   tick(nowMs: number): EngineEvent | null {
     const turn = this.turn;
     if (!turn || this.finished) return null;

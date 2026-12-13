@@ -342,6 +342,6 @@ textarea {
 }
 
 /* Drawing screens have no spare room; the host can end the game from any other screen. */
-html.has-draw-pad .end-game {
+html.has-draw-pad .end-game:not(.is-open) {
   display: none;
 }

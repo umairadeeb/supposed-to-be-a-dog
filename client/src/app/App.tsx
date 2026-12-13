@@ -13,6 +13,7 @@ import { PlayerFinal, PlayerResults } from '../views/player/PlayerResults';
 import { SpectatorPhase } from '../views/player/SpectatorWatch';
 import { isSpectator } from '../spectator';
 import { ModeScreen } from '../modes/ModeScreen';
+import { useWakeLock } from '../hooks/useWakeLock';
 
 function DisplayApp(): React.JSX.Element {
   const { snapshot, status } = useGame();
@@ -103,5 +104,6 @@ export function App(): React.JSX.Element {
 
 function AppRouter(): React.JSX.Element {
   const { role } = useGame();
+  useWakeLock();
   return role === 'display' ? <DisplayApp /> : <PlayerApp />;
 }

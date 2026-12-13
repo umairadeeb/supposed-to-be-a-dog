@@ -140,7 +140,7 @@ export function defaultSettings(): RoomSettings {
 }
 
 /** Long enough for a phone to be unlocked again before its game is dropped. */
-export const ABANDONED_AFTER_MS = 60_000;
+export const ABANDONED_AFTER_MS = 10 * 60_000;
 
 export class Room {
   code: string;
@@ -164,7 +164,7 @@ export class Room {
   round: RoundState = emptyRound();
   usedPromptKeys = new Set<string>();
   pendingDrawingRetry: PendingDrawingRetry | null = null;
-  private shortSinceMs: number | null = null;
+  private pausedAtMs: number | null = null;
   currentRoundPromptViewers = new Set<string>();
   retiredScores = new Map<string, ScoreEntry>();
   awardStats = new Map<string, AwardStats>();
@@ -268,7 +268,7 @@ export class Room {
       });
     }
     this.ensureHost();
-    this.rearmQuiescentResultsDeadline(nowMs);
+    this.syncPause(nowMs);
   }
 
   private makeRoomForFreshLobbyPlayer(nowMs: number): void {
@@ -401,6 +401,7 @@ export class Room {
       this.touch(nowMs);
     }
     this.ensureHost();
+    this.syncPause(nowMs);
   }
 
   /**
@@ -551,6 +552,7 @@ export class Room {
     if (this.phase !== 'inGame' || !this.game) {
       throw new EngineError('invalid_phase', 'No game is running.');
     }
+    if (action !== 'sync') this.ensureNotPaused();
     this.touch(nowMs);
     // Anyone watching (spectators, the TV) may ask for the live-drawing catch-up.
     if (action !== 'sync') this.ensureActivePlayer(playerId, 'Only connected players can play.');
@@ -572,23 +574,45 @@ export class Room {
     return 'phaseChanged';
   }
 
-  /** True once too few phones have been around for a while to carry on the running game. */
-  private abandoned(nowMs: number): boolean {
-    if (this.phase === 'lobby' || this.phase === 'finalScores') {
-      this.shortSinceMs = null;
-      return false;
-    }
+  /**
+   * Freezes a running game while too few phones are connected, and moves every timer
+   * forward by the time spent frozen once they are back. True when that state changed.
+   */
+  private syncPause(nowMs: number): boolean {
     const needed = this.gameMode === 'practice' && !this.game ? 1 : MIN_PLAYERS;
-    if (this.activePlayers().length >= needed) {
-      this.shortSinceMs = null;
-      return false;
+    const short = this.phase !== 'lobby' && this.phase !== 'finalScores' && this.activePlayers().length < needed;
+    if (short === (this.pausedAtMs !== null)) return false;
+    if (short) {
+      this.pausedAtMs = nowMs;
+      return true;
     }
-    this.shortSinceMs ??= nowMs;
-    return nowMs - this.shortSinceMs >= ABANDONED_AFTER_MS;
+    const pausedMs = nowMs - (this.pausedAtMs as number);
+    this.pausedAtMs = null;
+    if (this.deadlineMs !== null) this.deadlineMs += pausedMs;
+    this.game?.shift(pausedMs);
+    const shown = this.round.presentation;
+    if (shown) {
+      this.round.presentation = {
+        ...shown,
+        startedAtMs: shown.startedAtMs + pausedMs,
+        tallyAtMs: shown.tallyAtMs + pausedMs,
+        spotlightAtMs: shown.spotlightAtMs + pausedMs,
+        truthAtMs: shown.truthAtMs + pausedMs,
+        scoresAtMs: shown.scoresAtMs + pausedMs,
+        continueAtMs: shown.continueAtMs + pausedMs
+      };
+    }
+    return true;
+  }
+
+  private ensureNotPaused(): void {
+    if (this.pausedAtMs !== null) {
+      throw new EngineError('game_paused', 'The game is paused until another player is back.');
+    }
   }
 
   private resetToLobby(): void {
-    this.shortSinceMs = null;
+    this.pausedAtMs = null;
     this.game = null;
     this.phase = 'lobby';
     this.currentRound = 0;
@@ -680,6 +704,7 @@ export class Room {
   }
 
   handleStartOrAdvance(nowMs: number): EngineEvent {
+    this.ensureNotPaused();
     this.touch(nowMs);
     if (this.modeId !== 'drawful') {
       return this.modeStartOrAdvance(nowMs);
@@ -811,6 +836,7 @@ export class Room {
   }
 
   advanceIfReady(nowMs: number): EngineEvent | null {
+    if (this.pausedAtMs !== null) return null;
     if (this.game && this.phase === 'inGame') {
       const event = this.game.rosterChanged(nowMs);
       this.syncFromGame(nowMs);
@@ -836,7 +862,9 @@ export class Room {
   }
 
   advanceIfExpired(nowMs: number): EngineEvent | null {
-    if (this.abandoned(nowMs)) {
+    const pauseChanged = this.syncPause(nowMs);
+    if (this.pausedAtMs !== null) {
+      if (nowMs - this.pausedAtMs < ABANDONED_AFTER_MS) return pauseChanged ? 'playerListChanged' : null;
       this.abandonPendingDrawingRetry();
       this.resetToLobby();
       return 'phaseChanged';
@@ -869,21 +897,7 @@ export class Room {
         event = 'phaseChanged';
         break;
       case 'results':
-        try {
-          event = this.advanceAfterResults(nowMs) ? 'finalScores' : 'phaseChanged';
-        } catch (error) {
-          if (
-            error instanceof EngineError &&
-            error.code === 'not_enough_players' &&
-            [...this.players.values()].every((p) => !p.connected)
-          ) {
-            // No participant can make this transition succeed. Clear the expired
-            // deadline so maintenance stays quiet; a returning player re-arms it.
-            this.deadlineMs = null;
-            return null;
-          }
-          throw error;
-        }
+        event = this.advanceAfterResults(nowMs) ? 'finalScores' : 'phaseChanged';
         break;
       default:
         return null;
@@ -957,8 +971,10 @@ export class Room {
       currentRound: this.currentRound,
       totalRounds: this.totalRounds(),
       turnToken: this.turnToken,
-      deadlineMs: this.deadlineMs,
-      deadlineExtensionAvailable: this.deadlineExtensionAvailable(serverNowMs),
+      // No countdown (and so no auto-submit) on any screen while paused.
+      deadlineMs: this.pausedAtMs === null ? this.deadlineMs : null,
+      deadlineExtensionAvailable: this.pausedAtMs === null && this.deadlineExtensionAvailable(serverNowMs),
+      paused: this.pausedAtMs !== null,
       currentArtistId,
       currentArtistName,
       currentDrawing,
@@ -1424,12 +1440,6 @@ export class Room {
     return false;
   }
 
-  private rearmQuiescentResultsDeadline(nowMs: number): void {
-    if (this.phase === 'results' && this.deadlineMs === null) {
-      this.deadlineMs = nowMs;
-    }
-  }
-
   private nextArtistWithDrawing(): string | null {
     while (this.round.currentIndex < this.round.order.length) {
       const candidate = this.round.order[this.round.currentIndex];
@@ -1479,6 +1489,7 @@ export class Room {
   }
 
   private ensureTurnToken(turnToken: number): void {
+    this.ensureNotPaused();
     if (this.turnToken !== turnToken) {
       throw new EngineError('stale_turn', 'That submission belongs to an old turn.');
     }

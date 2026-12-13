@@ -56,6 +56,8 @@ class EchoGame implements ModeGame {
     }
     return null;
   }
+  shift(): void {}
+
   rosterChanged(): EngineEvent | null {
     return 'playerListChanged';
   }

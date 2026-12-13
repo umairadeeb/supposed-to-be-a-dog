@@ -108,6 +108,14 @@ test('bucket fill in a custom color reaches the guesser, and the host can end th
       await watcher.getByRole('button', { name: 'Guess' }).click();
     }
     await expect(guest.getByRole('button', { name: 'End game' })).toHaveCount(0);
+    // A phone that drops pauses the game; coming back resumes it.
+    const guestUrl = guest.url();
+    await guest.goto('about:blank');
+    const paused = host.getByRole('dialog', { name: 'Game paused' });
+    await expect(paused.getByRole('button', { name: 'Back to lobby' })).toBeInViewport();
+    await host.screenshot({ path: 'test-results/paused.png', animations: 'disabled' });
+    await guest.goto(guestUrl);
+    await expect(paused).toHaveCount(0);
     await host.getByRole('button', { name: 'End game' }).click();
     await expect(host.getByRole('button', { name: 'Keep playing' })).toBeInViewport();
     await host.screenshot({ path: 'test-results/end-game.png', animations: 'disabled' });

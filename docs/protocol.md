@@ -54,6 +54,7 @@ for a fresh next start.
 Important fields:
 
 - `turnToken` — submissions and deadline extensions must match the current turn
+- `paused` — true while a running game waits for enough players; `deadlineMs` is `null` meanwhile and gameplay actions return `game_paused`
 - `deadlineMs` / `serverNowMs` — client syncs countdowns to server time; in `finalScores`, the deadline is the earliest server-authorized replay time rather than an automatic phase transition
 - `gameMode` — current server-authoritative Party or Practice mode
 - `deadlineExtensionAvailable` — true before expiry when the timed turn has not received its one extension

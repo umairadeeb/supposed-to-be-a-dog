@@ -356,69 +356,22 @@ describe('phases_reconnect', () => {
     expect(room.round.drawings.has('p3')).toBe(false);
   });
 
-  it('drawing_deadline_without_connected_guessers_goes_straight_to_results', () => {
-    for (const artistStaysConnected of [false, true]) {
-      const room = roomWithPlayers();
+  it.each(['drawing', 'guessing', 'results'])('nothing advances in %s while only one phone is left', (phase) => {
+    const room = roomWithPlayers();
+    if (phase === 'drawing') {
       room.handleStartOrAdvance(100);
       room.submitDrawing('p1', room.turnToken, drawing(), 200);
-      for (const playerId of ['p1', 'p2', 'p3']) {
-        if (playerId !== 'p1' || !artistStaysConnected) {
-          room.markDisconnected(playerId, 201);
-        }
-      }
-      const deadline = room.deadlineMs!;
-      expect(room.advanceIfExpired(deadline)).toBe('phaseChanged');
-      expect(room.phase).toBe('results');
-      const result = room.round.result!;
-      expect(result.artistId).toBe('p1');
-      expect((result.scoreEvents ?? []).length).toBe(0);
-      expect(room.deadlineMs!).toBeGreaterThan(deadline);
-      expectEngineError(() => room.handleStartOrAdvance(deadline), 'results_locked');
+    } else {
+      reachGuessing(room, 100);
+      if (phase === 'results') playGuessesThenVoteTruth(room, 300);
     }
-  });
-
-  it('guessing_deadline_with_a_fake_and_no_connected_voters_finishes_immediately', () => {
-    const room = roomWithPlayers();
-    reachGuessing(room, 100);
-    const voters = nonArtistIds(room);
-    room.submitGuess(voters[0], room.turnToken, 'a fake', 300);
-    for (const voter of voters) {
-      room.markDisconnected(voter, 301);
-    }
+    room.markDisconnected('p2', 401);
+    room.markDisconnected('p3', 401);
     const deadline = room.deadlineMs!;
-    expect(room.advanceIfExpired(deadline)).toBe('phaseChanged');
-    expect(room.phase).toBe('results');
-    expect(room.round.votingOptions.length).toBe(2);
-    expect((room.round.result!.scoreEvents ?? []).length).toBe(0);
-  });
-
-  it('results_manual_and_automatic_continue_skip_turns_with_no_connected_guessers', () => {
-    for (const automatic of [false, true]) {
-      for (const artistStaysConnected of [false, true]) {
-        const room = roomWithPlayers();
-        reachGuessing(room, 100);
-        playGuessesThenVoteTruth(room, 300);
-        const nextArtist = room.round.order[room.round.currentIndex];
-        for (const playerId of ['p1', 'p2', 'p3']) {
-          if (playerId !== nextArtist || !artistStaysConnected) {
-            room.markDisconnected(playerId, 401);
-          }
-        }
-        const nowMs = automatic ? room.deadlineMs! : room.round.presentation!.continueAtMs;
-        if (automatic) {
-          expect(room.advanceIfExpired(nowMs)).toBe('phaseChanged');
-        } else {
-          expect(room.handleStartOrAdvance(nowMs)).toBe('phaseChanged');
-        }
-        expect(room.phase).toBe('results');
-        const result = room.round.result!;
-        expect(result.artistId).toBe(nextArtist);
-        expect((result.scoreEvents ?? []).length).toBe(0);
-        expect(room.deadlineMs!).toBeGreaterThan(nowMs);
-        expect(room.round.currentIndex).toBe(2);
-        expectEngineError(() => room.handleStartOrAdvance(nowMs), 'results_locked');
-      }
-    }
+    expect(room.advanceIfReady(402)).toBeNull();
+    expect(room.advanceIfExpired(deadline)).toBeNull();
+    expectEngineError(() => room.handleStartOrAdvance(deadline), 'game_paused');
+    expect(room.phase).toBe(phase);
   });
 
   it('guessing_timeout_without_guesses_auto_finishes_and_awards_nothing', () => {
@@ -433,17 +386,6 @@ describe('phases_reconnect', () => {
     expect(result.perfectTruth).toBe(false);
     expect((result.scoreEvents ?? []).length).toBe(0);
     expect(result.scoreDeltas.every((d) => d.delta === 0)).toBe(true);
-  });
-
-  it('all_eligible_guessers_disconnect_advances_via_ready', () => {
-    const room = roomWithPlayers();
-    reachGuessing(room, 100);
-    for (const voter of nonArtistIds(room)) {
-      room.markDisconnected(voter, 250);
-    }
-    const event = room.advanceIfReady(251);
-    expect(event).toBe('phaseChanged');
-    expect(room.phase).toBe('results');
   });
 
   it('room_expires_only_after_everyone_disconnects_and_ttl_passes', () => {
@@ -509,18 +451,19 @@ describe('phases_reconnect', () => {
     }
 
     expect(room.phase).toBe('results');
-    expect(room.deadlineMs).toBeNull();
+    expect(room.deadlineMs).toBe(deadline);
     expect(room.lastActiveMs).toBe(lastPlayerActivity);
     const abandonedRoom = cloneRoom(room);
     expect(abandonedRoom.isExpired(lastPlayerActivity + ROOM_TTL_MS + 1)).toBe(true);
 
-    const reconnectAt = deadline + 3_000;
-    room.upsertPlayer('p1', 'Ada', reconnectAt);
-    expect(room.deadlineMs).toBe(reconnectAt);
-    expect(room.advanceIfExpired(reconnectAt)).toBe('phaseChanged');
+    // Ten seconds later two phones are back, and the show still has its remaining time.
+    room.upsertPlayer('p1', 'Ada', 10_802);
+    room.upsertPlayer('p2', 'Grace', 10_802);
+    expect(room.deadlineMs).toBe(deadline + 10_000);
+    expect(room.advanceIfExpired(deadline + 10_000)).toBe('phaseChanged');
     expect(room.phase).toBe('drawing');
     expect(room.currentRound).toBe(2);
-    expect(room.round.prompts.size).toBe(1);
+    expect(room.round.prompts.size).toBe(2);
   });
 
   it('final_scores_unlock_deadline_does_not_starve_room_expiry', () => {
@@ -692,6 +635,7 @@ describe('phases_reconnect', () => {
     room.phase = 'finalScores';
     room.currentRound = 1;
     room.deadlineMs = null;
+    room.advanceIfExpired(299); // the forced final scores screen is not a paused one
 
     const err = expectEngineError(() => room.handleStartOrAdvance(300), 'not_enough_players');
     expect(err.code).toBe('not_enough_players');
