@@ -1307,7 +1307,7 @@ test('one-round finale renders podium and scores without overflow', async ({ bas
       await tvContinue.click();
     }
 
-    await expect(tv.locator('.podium')).toBeVisible();
+    await expect(tv.locator('.podium-row')).toBeVisible();
     await expect(tv.getByText('Final Podium')).toHaveCount(0);
     await expect(tv.getByText('Look up, then play again')).toHaveCount(0);
     await expect(tv.getByText('Podium first…')).toHaveCount(0);
@@ -1324,7 +1324,9 @@ test('one-round finale renders podium and scores without overflow', async ({ bas
     const hostReplayBox = await hostReplay.boundingBox();
     if (!hostScoresBox || !hostReplayBox) throw new Error('Finale panels must have layout boxes.');
     expect(hostScoresBox.y).toBeLessThan(hostReplayBox.y);
-    expect(hostReplayBox.y + hostReplayBox.height).toBeLessThanOrEqual(667);
+    // Phones scroll the finale (stage, scoreboard, then actions), so the replay button only has to be reachable.
+    await hostReplay.scrollIntoViewIfNeeded();
+    await expect(hostReplay).toBeInViewport();
     await expect(hostReplay).toHaveText('Play Again');
     await expect(tvReplay).toBeEnabled();
     await expect(tvReplay).toHaveText('');
@@ -1340,8 +1342,8 @@ test('one-round finale renders podium and scores without overflow', async ({ bas
     await expect(tvShare).toBeVisible();
     await expect(tvShare).toHaveText(/^(Share|Download) Podium$/);
     await expect(tvShare).toHaveClass(/btn--ghost/);
-    await expect(tv.locator('.podium-place')).toHaveCount(3);
-    const titles = await tv.locator('.podium-title').allTextContents();
+    await expect(tv.locator('.contender')).toHaveCount(3);
+    const titles = await tv.locator('.scoreboard-name small').allTextContents();
     expect(titles.every((title) => ['Champion', 'Runner-up', 'Third Place'].includes(title))).toBe(true);
     await expect(tv.locator('.score-row')).toHaveCount(0);
 
@@ -1352,20 +1354,14 @@ test('one-round finale renders podium and scores without overflow', async ({ bas
     await expectNoVerticalOverflow(tv);
     expect(scoresPanel.y).toBeGreaterThanOrEqual(0);
 
-    for (const [index, player] of players.entries()) {
+    for (const player of players) {
       await expect(player.locator('.topbar')).toBeHidden();
       await expect(player.locator('.scores-panel')).toBeVisible();
-      await expect(player.locator('.winner-callout')).toBeVisible();
-      await expect(player.locator('.podium-place')).toHaveCount(3);
+      await expect(player.locator('.scoreboard-title')).toBeVisible();
+      await expect(player.locator('.contender')).toHaveCount(3);
+      await expect(player.getByRole('button', { name: 'Tomatoes' })).toBeVisible();
       await expect(player.getByRole('button', { name: /^(Share|Download) Podium$/ })).toHaveCount(0);
       await expectNoHorizontalOverflow(player);
-      const playerScoresPanel = await player.locator('.scores-panel').boundingBox();
-      if (!playerScoresPanel) {
-        throw new Error('Player scores panel must have a layout box.');
-      }
-      expect(playerScoresPanel.y + playerScoresPanel.height).toBeLessThanOrEqual(
-        playerViewports[index]?.height ?? 844
-      );
     }
 
     await hostReplay.click();

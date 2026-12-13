@@ -24,9 +24,12 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('createRoom'),
     // Phones may create a room: they send a name and whether a shared screen will be used.
     name: z.string().optional(),
-    hostScreen: z.boolean().optional()
+    hostScreen: z.boolean().optional(),
+    avatar: z.string().max(32).optional()
   }),
-  z.object({ type: z.literal('joinRoom'), roomCode: z.string(), name: z.string() }),
+  z.object({ type: z.literal('joinRoom'), roomCode: z.string(), name: z.string(), avatar: z.string().max(32).optional() }),
+  z.object({ type: z.literal('setAvatar'), avatar: z.string().max(32) }),
+  z.object({ type: z.literal('throwItem'), item: z.enum(['firework', 'tomato', 'egg', 'confetti']) }),
   z.object({ type: z.literal('setName'), name: z.string(), requestId: z.string().nullish() }),
   z.object({ type: z.literal('updateRoomSettings'), settings: roomSettings }),
   z.object({ type: z.literal('startGame') }),

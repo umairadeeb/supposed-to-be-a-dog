@@ -38,9 +38,18 @@ test('eight tied finalists and shared awards keep TV and phone rematch reachable
         await page.getByPlaceholder('Your name').fill('Alexandria');
         await page.getByRole('button', { name: 'Join the Party', exact: true }).click();
       }
-      await expect(page.locator('.podium-place')).toHaveCount(8);
+      await expect(page.locator('.contender')).toHaveCount(8);
       await expect(page.locator('.game-award')).toHaveCount(3);
-      await assertAllWithinViewport(page, ['.podium-place', '.game-award', phone ? '.encore-panel button' : '.tv-finale-actions']);
+      if (phone) {
+        // Phones scroll: the stage and throw buttons come first, the replay button stays reachable.
+        await assertAllWithinViewport(page, ['.finale-stage', '.throw-button']);
+        await page.locator('.encore-panel button').scrollIntoViewIfNeeded();
+        await expect(page.locator('.encore-panel button')).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      } else {
+        // A TV cannot scroll, so everything has to fit at once.
+        await assertAllWithinViewport(page, ['.contender', '.scoreboard li', '.game-award', '.tv-finale-actions']);
+      }
       await page.screenshot({ path: testInfo.outputPath(`tied-finale-${viewport.width}.png`) });
     } finally {
       await context.close();

@@ -48,7 +48,7 @@ test('three phones play Draw Chain with no TV: create, play, reveal', async ({ b
       await page.locator('.chain-vote-list button:not([disabled])').first().click();
     }
     await expect(host.getByText('That was the chain.')).toBeVisible();
-    await expect(host.getByText('— 300').first()).toBeVisible();
+    await expect(host.locator('.scoreboard-score').first()).toContainText('300');
     await expect(guests[0].getByText('That was the chain.')).toBeVisible();
     // Anyone can leave the finished room and land on the join screen to host or join again.
     await guests[0].getByRole('button', { name: 'Leave room' }).click();

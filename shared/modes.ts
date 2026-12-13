@@ -70,6 +70,19 @@ export const MODES: readonly ModeMeta[] = [
         ],
         default: 'drawAndGuess'
       },
+      {
+        key: 'difficulty',
+        label: 'Suggested words (Draw and guess)',
+        type: 'select',
+        options: [
+          { value: 'phrases', label: 'Party phrases' },
+          { value: 'easy', label: 'Easy words (for kids)' },
+          { value: 'medium', label: 'Medium words' },
+          { value: 'hard', label: 'Hard words' },
+          { value: 'mixed', label: 'Mixed words' }
+        ],
+        default: 'phrases'
+      },
       { key: 'steps', label: 'Steps per chain', type: 'number', min: 3, max: 20, step: 1, default: 8 },
       { key: 'drawSeconds', label: 'Drawing time', type: 'number', min: 30, max: 180, step: 10, default: 75, unit: 's' },
       { key: 'writeSeconds', label: 'Writing time', type: 'number', min: 15, max: 120, step: 5, default: 40, unit: 's' },

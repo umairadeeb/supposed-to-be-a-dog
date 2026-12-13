@@ -68,7 +68,7 @@ test('four phones complete two rounds, reach the podium, and rematch in the same
       });
     }
 
-    await expect(tv.locator('.podium')).toBeVisible();
+    await expect(tv.locator('.podium-row')).toBeVisible();
     await expect(players[0].getByRole('button', { name: 'Play Again' })).toBeVisible({ timeout: 5000 });
     for (const player of players.slice(1)) {
       await expect(player.locator('.encore-panel')).toHaveCount(0);

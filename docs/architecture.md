@@ -107,6 +107,8 @@ The engine accumulates only per-player award counters from accepted score events
 
 Display audio uses locally authored Web Audio arrangements and short effects. Browser-local `supposed-dog-audio` stores off/effects/full; the old sound preference maps to effects. Phones never play music. Audio starts after a gesture, stops on mute/disconnect/hidden tabs, and resumes the current scene without queuing old effects. It has no game authority or network dependency.
 
+**Finale.** All three modes end on `client/src/components/finale/`: podium and characters (inline SVG, CSS animation), scoreboard, one of four drawn backdrops picked from the room code and turn token, and throw effects. The crowd recording and fanfare play on the shared screen, or on the host phone when no screen is attached. Throws are cosmetic: the server only checks phase, item and cooldown.
+
 ## Key source map
 
 | Area | Path |

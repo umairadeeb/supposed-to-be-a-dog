@@ -1,4 +1,4 @@
-import { Eraser, Maximize, Minimize, PaintBucket, Palette, Trash2, Undo2, createElement as createIconElement, type IconNode } from 'lucide';
+import { Eraser, Maximize, Minimize, PaintBucket, Palette, Trash2, Undo2, X, createElement as createIconElement, type IconNode } from 'lucide';
 import { floodFill, hexToRgb } from './fill';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, type DrawingDoc, type Point, type Stroke } from './protocol';
 import { LANDSCAPE_PHONE_QUERY, enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
@@ -205,7 +205,7 @@ export class DrawingPad {
   private readonly toolsSwatch: HTMLElement;
   private readonly drawing: DrawingDoc = createEmptyDrawing();
   private color = COLORS[0];
-  private bucket = false;
+  private bucket: 'off' | 'color' | 'erase' = 'off';
   private size = SIZES[1];
   private currentStroke: Stroke | null = null;
   private activePointerId: number | null = null;
@@ -215,6 +215,7 @@ export class DrawingPad {
   private readonly sizeButtons = new Map<number, HTMLButtonElement>();
   private readonly undoButton: HTMLButtonElement;
   private readonly bucketButton: HTMLButtonElement;
+  private readonly eraseBucketButton: HTMLButtonElement;
   private readonly colorTools: HTMLElement;
   private readonly colorPicker: HTMLInputElement;
   private customColors: string[] = [];
@@ -323,10 +324,22 @@ export class DrawingPad {
         return;
       }
       this.disarmClear();
-      this.bucket = !this.bucket;
+      this.bucket = this.bucket === 'color' ? 'off' : 'color';
       this.updateStatus();
     });
     actionTools.appendChild(this.bucketButton);
+
+    this.eraseBucketButton = iconButton(PaintBucket, 'Erase an area', 'tool-button icon-button erase-bucket');
+    this.eraseBucketButton.appendChild(createIconElement(Eraser, { class: 'erase-bucket-badge', 'aria-hidden': 'true', width: 12, height: 12 }));
+    this.eraseBucketButton.addEventListener('click', () => {
+      if (this.locked) {
+        return;
+      }
+      this.disarmClear();
+      this.bucket = this.bucket === 'erase' ? 'off' : 'erase';
+      this.updateStatus();
+    });
+    actionTools.appendChild(this.eraseBucketButton);
 
     this.undoButton = iconButton(Undo2, 'Undo last stroke', 'tool-button icon-button');
     this.undoButton.addEventListener('click', () => {
@@ -373,12 +386,17 @@ export class DrawingPad {
       this.syncFullscreenButton();
       actionTools.appendChild(this.fullscreenButton);
     }
-    toolbar.append(colorTools, sizeTools, actionTools);
+    const closeButton = iconButton(X, 'Close paint menu', 'tool-button icon-button tools-close');
+    closeButton.addEventListener('click', () => {
+      this.toolsDrawer.open = false;
+    });
+    toolbar.append(closeButton, colorTools, sizeTools, actionTools);
 
     this.toolsDrawer = document.createElement('details');
     this.toolsDrawer.className = 'tools-drawer';
     this.toolsCollapsed = this.compactToolsMedia.matches || this.landscapePhoneMedia.matches;
     this.toolsDrawer.open = !this.toolsCollapsed;
+    this.toolsDrawer.classList.toggle('is-collapsible', this.toolsCollapsed);
     this.toolsDrawer.append(this.toolsSummary, toolbar);
 
     const canvasStage = document.createElement('div');
@@ -450,12 +468,17 @@ export class DrawingPad {
   private alreadyColored(point: Point): boolean {
     const at = this.portraitDrawingMedia.matches ? mapDrawingPointToPortraitPreview(point) : point;
     const pixel = this.canvas.getContext('2d')?.getImageData?.(at.x, at.y, 1, 1).data;
-    return Boolean(pixel && hexToRgb(this.color).every((channel, index) => pixel[index] === channel));
+    return Boolean(pixel && hexToRgb(this.fillColor()).every((channel, index) => pixel[index] === channel));
+  }
+
+  /** The erase bucket is a fill with the eraser's white. */
+  private fillColor(): string {
+    return this.bucket === 'erase' ? ERASER_COLOR : this.color;
   }
 
   private fillAt(point: Point): void {
     if (this.alreadyColored(point)) return;
-    this.drawing.strokes.push({ color: this.color, size: this.size, points: [point, { ...point }], fill: true });
+    this.drawing.strokes.push({ color: this.fillColor(), size: this.size, points: [point, { ...point }], fill: true });
     this.limitMessage =
       this.drawing.strokes.length >= MAX_STROKES ? 'Drawing is full. Undo or clear to keep going.' : '';
     this.redraw();
@@ -480,6 +503,7 @@ export class DrawingPad {
     if (collapsed !== this.toolsCollapsed) {
       this.toolsCollapsed = collapsed;
       this.toolsDrawer.open = !collapsed;
+      this.toolsDrawer.classList.toggle('is-collapsible', collapsed);
     }
     if (this.compactToolsMedia.matches && this.toolsSlot) {
       this.toolsSlot.appendChild(this.toolsDrawer);
@@ -572,7 +596,7 @@ export class DrawingPad {
         return;
       }
       this.disarmClear();
-      if (this.bucket) {
+      if (this.bucket !== 'off') {
         this.fillAt(this.getPoint(event));
         return;
       }
@@ -666,8 +690,11 @@ export class DrawingPad {
         `${this.drawing.strokes.length} ${this.drawing.strokes.length === 1 ? 'stroke' : 'strokes'}`;
     this.status.classList.toggle('is-alert', this.locked || Boolean(this.limitMessage));
     this.bucketButton.disabled = this.locked;
-    this.bucketButton.classList.toggle('is-selected', this.bucket);
-    this.bucketButton.setAttribute('aria-pressed', String(this.bucket));
+    this.bucketButton.classList.toggle('is-selected', this.bucket === 'color');
+    this.bucketButton.setAttribute('aria-pressed', String(this.bucket === 'color'));
+    this.eraseBucketButton.disabled = this.locked;
+    this.eraseBucketButton.classList.toggle('is-selected', this.bucket === 'erase');
+    this.eraseBucketButton.setAttribute('aria-pressed', String(this.bucket === 'erase'));
     this.colorPicker.disabled = this.locked;
     this.undoButton.disabled = this.locked || !this.hasInk();
     this.clearButton.disabled = this.locked || !this.hasInk();

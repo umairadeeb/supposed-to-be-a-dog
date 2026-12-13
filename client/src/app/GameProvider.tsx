@@ -38,6 +38,7 @@ import {
 } from '../protocol';
 import { playCue, setSoundMode, setSoundScope, setSoundPhase, soundEnabled, soundMode, stopSound, unlockSound, type SoundMode } from '../sound';
 import { PendingRenameCache } from '../pending-rename-cache';
+import { preferredAvatar } from '../avatar-pref';
 import { clearTurnDraft, reconcileTurnDraft } from '../turn-draft-cache';
 import {
   beginServerClockSession,
@@ -53,6 +54,8 @@ export interface PendingJoin {
   roomCode: string;
   name: string;
 }
+
+export type ThrowBurst = Extract<ServerMessage, { type: 'throwBurst' }>;
 
 export interface ReactionBurst {
   id: number;
@@ -85,6 +88,8 @@ interface GameContextValue {
   clearError: () => void;
   /** Live mode data (drawing strokes). Returns an unsubscribe function. */
   subscribeStream: (listener: (data: unknown) => void) => () => void;
+  /** Things lobbed at the podium. Returns an unsubscribe function. */
+  subscribeThrows: (listener: (burst: ThrowBurst) => void) => () => void;
   joinRoom: (roomCode: string, name: string) => void;
   createRoom: (name: string, hostScreen: boolean) => void;
   attachCode: string;
@@ -268,6 +273,13 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
   const [audioMode, setAudioModeState] = useState(() => soundMode());
   const soundOn = audioMode !== 'off';
   const [reactionBursts, setReactionBursts] = useState<ReactionBurst[]>([]);
+  const throwListenersRef = useRef(new Set<(burst: ThrowBurst) => void>());
+  const subscribeThrows = useCallback((listener: (burst: ThrowBurst) => void) => {
+    throwListenersRef.current.add(listener);
+    return () => {
+      throwListenersRef.current.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     pendingJoinRef.current = pendingJoin;
@@ -608,6 +620,9 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           }, 1600);
           break;
         }
+        case 'throwBurst':
+          throwListenersRef.current.forEach((listener) => listener(message));
+          break;
         case 'roomClosed':
           startOverRef.current();
           break;
@@ -733,12 +748,13 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
             }
             socket.send({ type: 'createRoom' });
           } else if (pendingCreateRef.current) {
-            socket.send({ type: 'createRoom', ...pendingCreateRef.current });
+            socket.send({ type: 'createRoom', ...pendingCreateRef.current, avatar: preferredAvatar() });
           } else if (pendingJoinRef.current) {
             socket.send({
               type: 'joinRoom',
               roomCode: pendingJoinRef.current.roomCode,
-              name: pendingJoinRef.current.name
+              name: pendingJoinRef.current.name,
+              avatar: preferredAvatar()
             });
           }
         },
@@ -897,7 +913,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       pendingJoinRef.current = next;
       const socket = socketRef.current;
       if (socket?.isOpen()) {
-        socket.send({ type: 'joinRoom', roomCode: normalizedRoomCode, name: safeName });
+        socket.send({ type: 'joinRoom', roomCode: normalizedRoomCode, name: safeName, avatar: preferredAvatar() });
       } else {
         connect(normalizedRoomCode);
       }
@@ -929,7 +945,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       pendingCreateRef.current = { name: safeName, hostScreen };
       const socket = socketRef.current;
       if (socket?.isOpen()) {
-        socket.send({ type: 'createRoom', ...pendingCreateRef.current });
+        socket.send({ type: 'createRoom', ...pendingCreateRef.current, avatar: preferredAvatar() });
       } else {
         connect();
       }
@@ -1036,6 +1052,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       audioMode,
       selectSoundMode,
       reactionBursts,
+      subscribeThrows,
       setPlayerName,
       setRoomCodeDraft,
       setErrorMessage,

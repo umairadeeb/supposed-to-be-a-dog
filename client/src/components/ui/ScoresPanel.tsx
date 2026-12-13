@@ -1,15 +1,13 @@
 import type { ReactNode } from 'react';
-import { competitionRank, finalWinnerText, ordinalRank, podiumTitles, rematchPrompt } from '../../polish';
+import { competitionRank, finalWinnerText, podiumTitles, rematchPrompt } from '../../polish';
 import type { ClientRole } from '../../app/GameProvider';
 import type { GameAward, ScoreEntry } from '../../protocol';
 import { GameAwards } from './GameAwards';
-import { ShowDoodle } from './ShowDoodle';
 import { exportShareCard, podiumShareLabel } from '../../share-card';
 import { Button } from './Button';
 import { Confetti } from './Confetti';
 import { GlassPanel } from './GlassPanel';
-import { PlayerAvatar } from './PlayerAvatar';
-import { playerAccentSlot } from '../../player-identity';
+import { Finale } from '../finale/Finale';
 
 interface ScoresPanelProps {
   scores: ScoreEntry[];
@@ -35,60 +33,22 @@ export function ScoresPanel({
   selfId
 }: ScoresPanelProps): React.JSX.Element {
   const showPodium = podium && !practice;
-  const topScores = showPodium
-    ? scores.filter((score) => competitionRank(scores, score) <= 3)
-    : [];
-  const winner = scores[0];
-  const listedScores = practice
-    ? []
-    : podium
-      ? scores.filter((score) => competitionRank(scores, score) > 3)
-      : scores;
+  const listedScores = practice || showPodium ? [] : scores;
   const titles = new Map(podiumTitles(scores).map((entry) => [entry.playerId, entry.title]));
   const shareLabel = podiumShareLabel();
   const displayShareFallback = role === 'display';
   const showShare = showPodium && displayShareFallback && shareReady;
 
   return (
-    <GlassPanel className="scores-panel" id="scores-panel">
+    <GlassPanel className={`scores-panel${showPodium ? ' has-finale' : ''}${showPodium && awards?.length ? ' has-awards' : ''}`} id="scores-panel">
       {showPodium ? <Confetti variant="final" /> : null}
       {practice ? (
         <div className="winner-callout">
           <p className="eyebrow">Practice · scores off</p>
           <h2>Warm-up complete</h2>
         </div>
-      ) : podium ? (
-        <div className="winner-callout">
-          {showPodium ? <ShowDoodle /> : null}
-          <h2>{finalWinnerText(scores)}</h2>
-          {role === 'player' && winner ? <span className="pill">{winner.score} pts</span> : null}
-        </div>
       ) : null}
-      {showPodium ? (
-        <div className={`podium${topScores.length > 3 ? ' is-crowded' : ''}`}>
-          {topScores.map((score) => {
-            const rank = competitionRank(scores, score);
-            return (
-              <div
-                key={score.playerId}
-                className={`podium-place place-${rank}`}
-                data-player-slot={playerAccentSlot(score.playerId)}
-              >
-                <PlayerAvatar
-                  playerId={score.playerId}
-                  name={score.name}
-                  size={role === 'display' ? 'xl' : 'sm'}
-                  className="podium-avatar"
-                />
-                <span className="podium-rank">{ordinalRank(rank)}</span>
-                <strong>{score.name}</strong>
-                <span className="podium-title">{titles.get(score.playerId) ?? ''}</span>
-                <span>{score.score} pts</span>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+      {showPodium ? <Finale scores={scores} headline={scores.some((s) => s.score > 0) ? finalWinnerText(scores) : 'Everybody wins'} /> : null}
       {listedScores.length > 0 ? (
         <div className="score-list">
           {listedScores.map((score) => {

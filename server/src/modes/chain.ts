@@ -46,6 +46,7 @@ export class ChainGame implements ModeGame {
   private suggestions = new Map<string, string>();
   private cursor = new RevealCursor(0);
   private readonly preset: PresetId;
+  private readonly level: string;
   private readonly steps: number;
   private readonly drawMs: number;
   private readonly writeMs: number;
@@ -55,6 +56,7 @@ export class ChainGame implements ModeGame {
   constructor(private host: ModeHost, settings: ModeSettings) {
     this.preset = settings.preset === 'whispers' ? 'whispers' : 'drawAndGuess';
     this.steps = Number(settings.steps);
+    this.level = typeof settings.difficulty === 'string' ? settings.difficulty : 'phrases';
     this.drawMs = Number(settings.drawSeconds) * 1000;
     this.writeMs = Number(settings.writeSeconds) * 1000;
     const reveal = Number(settings.revealSeconds);
@@ -75,7 +77,7 @@ export class ChainGame implements ModeGame {
     this.totalRounds = Math.min(this.steps, n);
     if (PRESETS[this.preset].suggest) {
       for (const id of this.ids) {
-        const pool = this.host.prompts();
+        const pool = this.level === 'phrases' ? this.host.prompts() : this.host.words(this.level);
         this.suggestions.set(id, pool[Math.floor(this.host.rng.random() * pool.length)]);
       }
     }

@@ -1,28 +1,16 @@
 import { useGame } from '../app/GameProvider';
 import { isSelfHost } from '../host';
 import { Button } from '../components/ui/Button';
-import { GlassPanel } from '../components/ui/GlassPanel';
+import { ScoresPanel } from '../components/ui/ScoresPanel';
 
-/** End screen for modes without their own: final scores (when the mode scores) and play again. */
+/** End screen for Live Draw and Draw Chain: the shared finale plus play again. */
 export function ModeFinal({ title }: { title: string }): React.JSX.Element {
   const { snapshot, clientId, send, role, startOver } = useGame();
-  const players = [...(snapshot?.players ?? [])].filter((p) => !p.spectator).sort((a, b) => b.score - a.score);
-  const scored = players.some((p) => p.score > 0);
   const host = snapshot ? isSelfHost(snapshot.players, clientId ?? '') : false;
   const present = (snapshot?.players ?? []).filter((p) => p.connected && !p.spectator).length;
   const minPlayers = snapshot?.minPlayers ?? 2;
-  return (
-    <GlassPanel>
-      <h2>{title}</h2>
-      {scored ? (
-        <ol className="mode-final-scores">
-          {players.map((p) => (
-            <li key={p.id}>
-              {p.name} — {p.score}
-            </li>
-          ))}
-        </ol>
-      ) : null}
+  const actions = (
+    <>
       {role === 'display' && present === 0 ? (
         <p className="muted">Everyone left.</p>
       ) : host && present >= minPlayers ? (
@@ -35,6 +23,12 @@ export function ModeFinal({ title }: { title: string }): React.JSX.Element {
       <Button variant="secondary" onClick={startOver}>
         {role === 'display' ? 'New room' : 'Leave room'}
       </Button>
-    </GlassPanel>
+    </>
+  );
+  return (
+    <>
+      <h2 className="visually-hidden">{title}</h2>
+      <ScoresPanel scores={snapshot?.finalScores ?? []} podium role={role} actions={actions} />
+    </>
   );
 }

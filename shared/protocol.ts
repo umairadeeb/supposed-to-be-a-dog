@@ -9,10 +9,25 @@ export type Role = 'display' | 'player';
 /** `inGame` is the room-level phase for modes other than drawful; the mode reports its own stage in `modeView`. */
 export type GamePhase = 'lobby' | 'drawing' | 'guessing' | 'voting' | 'results' | 'finalScores' | 'inGame';
 export type GameMode = 'party' | 'practice';
-export type PromptPackId = 'safe-party' | 'party-chaos';
+export type PromptPackId =
+  | 'safe-party'
+  | 'party-chaos'
+  | 'words-easy'
+  | 'words-medium'
+  | 'words-hard'
+  | 'words-mixed';
+
+/** Things anyone can lob at the podium on the final results screen. */
+export const THROW_ITEMS = ['firework', 'tomato', 'egg', 'confetti'] as const;
+export type ThrowItem = (typeof THROW_ITEMS)[number];
+export const THROW_COOLDOWN_MS = 2000;
 export const PROMPT_PACK_OPTIONS = [
   { id: 'safe-party', label: 'Party Safe' },
-  { id: 'party-chaos', label: 'Party Chaos' }
+  { id: 'party-chaos', label: 'Party Chaos' },
+  { id: 'words-easy', label: 'Easy words (for kids)' },
+  { id: 'words-medium', label: 'Medium words' },
+  { id: 'words-hard', label: 'Hard words' },
+  { id: 'words-mixed', label: 'Mixed words' }
 ] as const satisfies ReadonlyArray<{ id: PromptPackId; label: string }>;
 export const REACTION_EMOJIS = ['😂', '😱', '🔥', '👏'] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
@@ -44,6 +59,8 @@ export interface PlayerPublic {
   spectator: boolean;
   /** First connected phone that can drive lobby settings / start / continue. */
   isHost: boolean;
+  /** Preset face id (shared/avatars.ts); unique within a room. */
+  avatar?: string;
 }
 
 export interface RoomSettings {
@@ -88,6 +105,7 @@ export interface ScoreEntry {
   playerId: string;
   name: string;
   score: number;
+  avatar?: string;
 }
 
 export interface ResultPresentation {
@@ -167,6 +185,8 @@ export interface RoomSnapshot {
   modeView?: unknown;
   /** Saved settings per mode, so switching modes keeps each one's choices. */
   modeSettings?: Record<string, ModeSettings>;
+  /** A shared screen is attached right now (it plays the finale sounds). */
+  screenAttached?: boolean;
   /** Creator chose to run with a shared screen (hint only; any display may attach by code). */
   hostScreen?: boolean;
   /** Where prompts come from: the built-in pack, the host's custom pack, or a server pack. */
@@ -186,8 +206,10 @@ export interface PromptSourceInfo {
 }
 
 export type ClientMessage =
-  | { type: 'createRoom'; name?: string; hostScreen?: boolean }
-  | { type: 'joinRoom'; roomCode: string; name: string }
+  | { type: 'createRoom'; name?: string; hostScreen?: boolean; avatar?: string }
+  | { type: 'joinRoom'; roomCode: string; name: string; avatar?: string }
+  | { type: 'setAvatar'; avatar: string }
+  | { type: 'throwItem'; item: ThrowItem }
   | { type: 'setName'; name: string; requestId: string }
   | { type: 'updateRoomSettings'; settings: RoomSettings }
   | { type: 'startGame' }
@@ -219,6 +241,7 @@ export type ServerMessage =
   | { type: 'roundResult'; result: RoundResult }
   | { type: 'finalScores'; scores: ScoreEntry[] }
   | { type: 'reactionBurst'; playerId: string; name: string; emoji: ReactionEmoji; atMs: number }
+  | { type: 'throwBurst'; playerId: string; name: string; item: ThrowItem; atMs: number }
   | { type: 'pong'; nowMs: number }
   /** Live data from the running mode (for example drawing strokes), not part of any snapshot. */
   | { type: 'modeStream'; data: unknown }
@@ -262,6 +285,10 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return isScoreEntries((value as { scores?: unknown }).scores);
     case 'reactionBurst':
       return isReactionBurst(value);
+    case 'throwBurst': {
+      const burst = value as { playerId?: unknown; name?: unknown; item?: unknown };
+      return typeof burst.playerId === 'string' && typeof burst.name === 'string' && isThrowItem(burst.item);
+    }
     case 'pong':
       return isFiniteNumber((value as { nowMs?: unknown }).nowMs);
     case 'roomClosed':
@@ -309,7 +336,11 @@ export function defaultRoomSettings(): RoomSettings {
 }
 
 export function isPromptPackId(value: unknown): value is PromptPackId {
-  return value === 'safe-party' || value === 'party-chaos';
+  return PROMPT_PACK_OPTIONS.some((pack) => pack.id === value);
+}
+
+export function isThrowItem(value: unknown): value is ThrowItem {
+  return (THROW_ITEMS as readonly unknown[]).includes(value);
 }
 
 export function isReactionEmoji(value: unknown): value is ReactionEmoji {

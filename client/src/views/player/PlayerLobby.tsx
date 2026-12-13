@@ -9,6 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { Field, TextInput } from '../../components/ui/Field';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { PlayerAvatar } from '../../components/ui/PlayerAvatar';
+import { AvatarPicker } from '../../components/ui/AvatarPicker';
+import { AvatarFace } from '../../components/finale/faces';
 import { ModePicker } from '../../components/ui/ModePicker';
 import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
@@ -71,7 +73,11 @@ export function PlayerLobby(): React.JSX.Element {
           {spectating ? <SpectatorBanner /> : null}
           {self && !editingName ? (
             <div className="lobby-identity">
-              <PlayerAvatar playerId={self.id} name={displayName} size={isHost ? 'lg' : 'xl'} />
+              {self.avatar ? (
+                <AvatarFace id={self.avatar} className="lobby-face" />
+              ) : (
+                <PlayerAvatar playerId={self.id} name={displayName} size={isHost ? 'lg' : 'xl'} />
+              )}
             </div>
           ) : null}
           {!editingName ? (
@@ -115,6 +121,7 @@ export function PlayerLobby(): React.JSX.Element {
               </div>
             </form>
           )}
+          {self && !editingName ? <AvatarPicker players={snapshot.players} selfId={self.id} send={send} /> : null}
           {isHost ? (
             <div className="player-room-chip">
               <span>Room</span>

@@ -1,5 +1,6 @@
 // Prompt packs ported verbatim from server/src/prompts.rs (fork baseline 694bcd0).
 import { DEFAULT_PROMPT_PACK_ID, PARTY_CHAOS_PROMPT_PACK_ID } from '../../shared/constants';
+import { wordsFor, type WordLevel } from './words';
 
 export const SAFE_PROMPTS: readonly string[] = [
   "vampire dentist",
@@ -494,6 +495,15 @@ const PROMPT_PACKS: ReadonlyArray<{ id: string; prompts: readonly string[] }> = 
 
 export { PROMPT_PACKS };
 
+/** Single drawable words as packs, so Fake It can be played by children. */
+const WORD_PACKS: Record<string, WordLevel> = {
+  'words-easy': 'easy',
+  'words-medium': 'medium',
+  'words-hard': 'hard',
+  'words-mixed': 'mixed'
+};
+
 export function promptPackPrompts(promptPackId: string): readonly string[] | undefined {
+  if (Object.hasOwn(WORD_PACKS, promptPackId)) return wordsFor(WORD_PACKS[promptPackId]);
   return PROMPT_PACKS.find((pack) => pack.id === promptPackId)?.prompts;
 }
