@@ -100,6 +100,7 @@ export function App(): React.JSX.Element {
     <GameProvider>
       <AppRouter />
       <SoundBoard />
+      <span className="build-id">{__BUILD_ID__}</span>
     </GameProvider>
   );
 }

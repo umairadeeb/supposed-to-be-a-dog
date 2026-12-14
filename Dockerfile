@@ -5,7 +5,8 @@ RUN npm ci
 # The client imports shared protocol types by relative path.
 COPY shared /app/shared
 COPY client ./
-RUN npm run build
+# The build id comes from .git, which .dockerignore trims to the refs. Copy it only if present.
+RUN --mount=type=bind,target=/ctx if [ -d /ctx/.git ]; then cp -r /ctx/.git /app/.git; fi && npm run build
 
 FROM node:22-alpine AS server
 WORKDIR /app/server
