@@ -122,16 +122,23 @@
 .scoreboard ol.is-long li { padding: 2px 8px; font-size: clamp(15px, 1.1vw, 26px); }
 .scoreboard ol.is-long small { display: none; }
 .finale-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.finale-side .tv-finale-actions { display: flex; flex-direction: column; gap: 8px; }
+.finale-side .tv-finale-actions { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; gap: 6px; }
+.finale-side .rematch-invite { flex-basis: 100%; margin: 0; text-align: center; }
+.scoreboard li { font-size: clamp(16px, 1.4vw, 36px); }
 
 /* Side by side on a TV and on a sideways phone: a big podium left, a slim scoreboard right. */
 @media (orientation: landscape) and (min-width: 640px) {
   .finale { flex-direction: row; align-items: stretch; }
   .finale-show { flex: 1 1 0; }
-  .finale-side { flex: 0 0 clamp(210px, 26%, 560px); }
+  .finale-side { flex: 0 0 clamp(220px, 30%, 640px); }
   .scoreboard { overflow-y: auto; max-height: 62vh; }
-  /* The TV cannot scroll: the stage takes what the title bar leaves. */
-  .display .finale-stage { height: calc(100vh - 150px); min-height: 320px; }
+  /* The TV cannot scroll: the stage takes whatever the awards leave. */
+  .display .scores-panel.has-finale { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .display .finale { flex: 1 1 0; min-height: 0; }
+  .display .finale-stage { flex: 1 1 0; height: auto; min-height: 0; }
+  .display .finale-side { min-height: 0; }
+  .display .finale-side .scoreboard { flex: 0 1 auto; min-height: 0; max-height: none; overflow: hidden; }
+  .display .finale-side .tv-finale-actions { flex: 0 0 auto; }
   .player .finale-stage { height: calc(100vh - 170px); height: calc(100svh - 170px); min-height: 200px; }
   .player .finale-sound { position: absolute; top: 6px; left: 6px; }
   .player .finale-show { position: relative; }
@@ -142,6 +149,10 @@
   .scoreboard ol.is-long { display: block; column-count: 2; column-gap: 8px; }
   .scoreboard ol.is-long li { margin-bottom: 4px; break-inside: avoid; }
 }
+/* The TV final screen has no title bar: give the podium the whole screen. */
+.app-shell.display:has(.finale) { width: 100%; padding: 10px 14px 68px; }
+.display .scores-panel.has-finale { padding: 10px; }
+
 /* The finale uses the whole width instead of the narrow reading column. */
 .app-shell .scores-panel.has-finale { width: 100%; max-width: none; }
 .display-grid.display-grid-finalScores { display: block; width: 100%; }
@@ -240,9 +251,12 @@
   .fx-drip { animation: none; }
 }
 
-/* Awards share the slim column with the scoreboard, so both stay compact. */
+/* Awards sit under the podium, so the board tightens up to leave the stage its height. */
 @media (orientation: landscape) and (min-width: 640px) {
-  .display .has-awards .scoreboard { max-height: 48vh; }
+  .display .has-awards .scoreboard { gap: 4px; padding: 8px; }
+  .display .has-awards .scoreboard .scoreboard-title { font-size: clamp(18px, 1.9vw, 44px); }
+  .display .has-awards .scoreboard li { padding: 2px 8px; font-size: clamp(15px, 1.2vw, 30px); }
+  .display .has-awards .scoreboard small { display: none; }
   .display .has-awards .game-award { padding-top: 6px; padding-bottom: 6px; min-height: 0; }
 }
 
@@ -318,3 +332,11 @@
   .bird-wing { animation: none; }
   .bird-poop { display: none; }
 }
+
+/* Keep names readable in the slim board: trim what surrounds them. */
+.scoreboard li { gap: 6px; }
+.scoreboard-rank { flex-basis: 1.2em; }
+.scoreboard-face { width: 1.4em; height: 1.4em; }
+.scoreboard ol.is-long li { gap: 4px; padding: 2px 5px; font-size: clamp(13px, 1.05vw, 26px); }
+.scoreboard ol.is-long .scoreboard-face { width: 1.2em; height: 1.2em; }
+.scoreboard ol.is-long small { display: none; }

@@ -41,7 +41,6 @@ export function ScoresPanel({
 
   const extras = (
     <>
-      {showPodium && awards ? <GameAwards awards={awards} selfId={role === 'player' ? selfId : undefined} /> : null}
       {actions || showShare ? (
         <div className="tv-finale-actions">
           {showPodium ? <p className="rematch-invite">{rematchPrompt(scores)}</p> : null}
@@ -101,6 +100,8 @@ export function ScoresPanel({
           {extras}
         </Finale>
       ) : extras}
+      {/* Full width under the podium: three awards do not fit the slim scoreboard column. */}
+      {showPodium && awards ? <GameAwards awards={awards} selfId={role === 'player' ? selfId : undefined} /> : null}
     </GlassPanel>
   );
 }

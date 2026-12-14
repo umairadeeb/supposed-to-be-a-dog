@@ -55,14 +55,14 @@ test('game show spotlights a convincing fake and fits eight players on 720p and 
 
 test('TV audio offers music and effects without changing room settings', async ({ page, baseURL }) => {
   await page.goto(makeAppUrl(baseURL)('/'));
+  // Music and effects are on until someone says otherwise.
+  await page.getByRole('button', { name: 'Game audio: Music + Effects', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Off', exact: true }).click();
+  await page.reload();
   await page.getByRole('button', { name: 'Game audio: Off', exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Off', exact: true })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('menuitemradio', { name: 'Music + Effects' }).click();
   await expect(page.getByRole('button', { name: 'Game audio: Music + Effects', exact: true })).toBeVisible();
-  await page.reload();
-  await page.getByRole('button', { name: 'Game audio: Music + Effects', exact: true }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'Music + Effects' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('menuitemradio', { name: 'Off', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Game audio: Off', exact: true })).toBeVisible();
 });
 
 for (const departed of [1, 8]) {
