@@ -55,6 +55,8 @@ Root `Dockerfile` builds the client (Node 22), bundles the Node server with esbu
 2. Set `SUPPOSED_DOG_PACKS_HOST_DIR` to an absolute path outside the stack's checkout, so a fresh clone cannot remove your packs. See [Server prompt packs](#server-prompt-packs-optional) for the file format.
 3. In Nginx Proxy Manager, add a Proxy Host that forwards `http` to the Docker host and `SUPPOSED_DOG_PORT`. Turn on **Websockets Support**, request a certificate and turn on **Force SSL**.
 
+Every screen shows the deployed commit (short SHA) bottom right, read from `.git` at image build time. It says `dev` if the build had no `.git`.
+
 HTTPS is needed for phones to keep their screens awake. The stack trusts `X-Forwarded-For`, so the published port must be reachable only by the proxy and your own network.
 
 ## HTTP routes

@@ -1,8 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
+import { readBuildId } from './build-id';
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __BUILD_ID__: JSON.stringify(readBuildId(fileURLToPath(new URL('../.git', import.meta.url))))
+  },
   server: {
     port: 5173,
     proxy: {

@@ -98,6 +98,7 @@ export function App(): React.JSX.Element {
   return (
     <GameProvider>
       <AppRouter />
+      <span className="build-id">{__BUILD_ID__}</span>
     </GameProvider>
   );
 }
