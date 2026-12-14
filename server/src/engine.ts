@@ -122,7 +122,7 @@ export interface PendingScoreEvent {
   relatedPlayerId: string | null;
 }
 
-export type EngineEvent = 'snapshot' | 'phaseChanged' | 'playerListChanged' | 'finalScores' | 'stream';
+export type EngineEvent = 'snapshot' | 'phaseChanged' | 'playerListChanged' | 'finalScores' | 'stream' | 'reply';
 
 export class EngineError extends Error {
   constructor(

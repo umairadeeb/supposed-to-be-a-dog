@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide';
 import { useGame } from '../../app/GameProvider';
 import type { DrawingPad } from '../../drawing';
@@ -20,8 +20,11 @@ interface VoteCard {
   ownerName: string;
   first: string | null;
   last: string | null;
-  thumb: DrawingDoc | null;
 }
+
+type VoteData =
+  | { kind: 'voteThumbs'; thumbs: Array<DrawingDoc | null> }
+  | { kind: 'voteStory'; index: number; items: ChainItem[] };
 
 type ChainView =
   | {
@@ -54,7 +57,6 @@ type ChainView =
       voted: number;
       total: number;
       waiting: string[];
-      open: { index: number; items: ChainItem[] } | null;
       mine: number | null;
       ownChain: number | null;
       canControl: boolean;
@@ -139,10 +141,10 @@ function Reveal({ view, controls }: { view: Extract<ChainView, { stage: 'reveal'
   );
 }
 
-function StorySummary({ card }: { card: VoteCard }) {
+function StorySummary({ card, thumb }: { card: VoteCard; thumb: DrawingDoc | null | undefined }) {
   return (
     <span className="story-summary">
-      {card.thumb ? <DrawingCanvas drawing={card.thumb} /> : null}
+      {thumb ? <DrawingCanvas drawing={thumb} /> : null}
       <span>
         <strong>{card.ownerName}'s story</strong>
         <span>Started as <b>{card.first ?? '…'}</b></span>
@@ -153,10 +155,22 @@ function StorySummary({ card }: { card: VoteCard }) {
 }
 
 function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>; controls: boolean }) {
-  const { send } = useGame();
+  const { send, subscribeStream } = useGame();
   const canVote = controls && view.ownChain !== null;
-  const peek = (chain: number | null) => send({ type: 'modeAction', action: 'peek', payload: { chain } });
-  const opened = controls && view.open ? view.chains[view.open.index] : null;
+  // Drawings are asked for once and kept here; snapshots only carry the words.
+  const [thumbs, setThumbs] = useState<Array<DrawingDoc | null>>([]);
+  const [story, setStory] = useState<Extract<VoteData, { kind: 'voteStory' }> | null>(null);
+  useEffect(() => {
+    const unsubscribe = subscribeStream((data) => {
+      const reply = data as VoteData | null;
+      if (reply?.kind === 'voteThumbs') setThumbs(reply.thumbs);
+      else if (reply?.kind === 'voteStory') setStory(reply);
+    });
+    send({ type: 'modeAction', action: 'sync' });
+    return unsubscribe;
+  }, [send, subscribeStream]);
+  const openStory = (index: number) => send({ type: 'modeAction', action: 'sync', payload: { story: index } });
+  const opened = controls && story ? view.chains[story.index] : null;
   const mine = view.mine === null ? null : view.chains[view.mine];
   return (
     <GlassPanel className="chain-vote">
@@ -172,11 +186,11 @@ function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>;
         {view.voted} of {view.total} voted
         {!controls && view.waiting.length ? ` · waiting for ${view.waiting.join(', ')}` : ''}
       </p>
-      {opened && view.open ? (
+      {opened && story ? (
         <div className="story-open">
           <h3>{opened.ownerName}'s story</h3>
           <ol className="chain-items">
-            {view.open.items.map((item, i) => (
+            {story.items.map((item, i) => (
               <li key={i}>
                 <span className="eyebrow">
                   {item.kind === 'drawing' || item.kind === 'blank' ? 'Drew' : i === 0 ? 'Started with' : 'Guessed'}
@@ -193,13 +207,13 @@ function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>;
                 wide
                 onClick={() => {
                   send({ type: 'modeAction', action: 'vote', payload: { chain: opened.index } });
-                  peek(null);
+                  setStory(null);
                 }}
               >
                 Vote for this story
               </Button>
             )}
-            <Button variant="ghost" wide onClick={() => peek(null)}>Back to all stories</Button>
+            <Button variant="ghost" wide onClick={() => setStory(null)}>Back to all stories</Button>
           </div>
         </div>
       ) : (
@@ -211,12 +225,12 @@ function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>;
             return (
               <li key={card.index}>
                 {controls ? (
-                  <button type="button" className={className} aria-pressed={picked} onClick={() => peek(card.index)}>
-                    <StorySummary card={card} />
+                  <button type="button" className={className} aria-pressed={picked} onClick={() => openStory(card.index)}>
+                    <StorySummary card={card} thumb={thumbs[card.index]} />
                     <em>{own ? "Yours, can't vote" : picked ? '✓ Your vote' : 'See story'}</em>
                   </button>
                 ) : (
-                  <div className={className}><StorySummary card={card} /></div>
+                  <div className={className}><StorySummary card={card} thumb={thumbs[card.index]} /></div>
                 )}
               </li>
             );

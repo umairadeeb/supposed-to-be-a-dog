@@ -152,7 +152,7 @@ Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; ro
 Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` while playing (only the viewer's previous item) and `{ stage: 'reveal', items, ... }` afterwards.
 
 
-Voting: the view lists one card per story (`first`, `last`, a rough `thumb` of the first drawing), `waiting` names, and `open` (all items of one story) for a viewer who sent `peek` with `chain` (or `null` to close).
+Voting: the view lists one card per story (`first`, `last`) and `waiting` names, with no drawings. A client sends `sync` to get `voteThumbs` (a rough first drawing per story), or `sync` with `story` to get `voteStory` (every item of one story). The answer is a `modeStream` sent to that client only.
 
 ### Live Draw mode actions (`modeAction`) and `modeStream`
 

@@ -146,6 +146,7 @@ export class AppState {
     if (!room) {
       return [];
     }
+    if (event === 'reply') return [];
     if (event === 'stream') {
       const data = room.takeModeStream();
       if (data === null) return [];
@@ -854,7 +855,12 @@ function mutateRoom(
       messages.push(...state.disconnectRoomMember(previousRoomCode, session.clientId));
     }
     conn.roomCode = roomCode;
-    messages.push(...state.roomMessages(roomCode, event));
+    if (event === 'reply') {
+      // Only the asker: bulky data such as drawings must not be resent to the whole room.
+      messages.push([conn.outbound, { type: 'modeStream', data: room.takeModeStream() }]);
+    } else {
+      messages.push(...state.roomMessages(roomCode, event));
+    }
   } catch (error) {
     if (error instanceof EngineError) {
       messages = state.targetedError(session, error.code, error.message);

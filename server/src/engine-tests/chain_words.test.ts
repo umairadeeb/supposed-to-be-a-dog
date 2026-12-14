@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { normalizeModeSettings } from '../../../shared/modes';
 import { registerBuiltinModes } from '../modes';
+import { thumbnail } from '../modes/chain';
 import { wordsFor } from '../words';
 import { roomWithPlayers } from './helpers';
 
@@ -38,14 +39,28 @@ describe('Draw Chain voting view', () => {
       room.advanceIfExpired(now);
     }
     while (view('p1').stage === 'reveal') room.handleStartOrAdvance((now += 10));
-    expect(view('p1')).toMatchObject({ stage: 'vote', open: null });
+    expect(view('p1')).toMatchObject({ stage: 'vote' });
     expect(view('p1').waiting).toHaveLength(3);
-    room.modeAction('p1', 'peek', { chain: 1 }, now + 1);
-    expect(view('p1').open.index).toBe(1);
-    expect(view('p1').open.items.length).toBeGreaterThan(0);
-    expect(view('p2').open).toBeNull();
-    room.modeAction('p1', 'peek', { chain: null }, now + 2);
-    expect(view('p1').open).toBeNull();
-    expect(() => room.modeAction('p1', 'peek', { chain: 99 }, now + 3)).toThrow();
+    // Drawings stay out of the snapshot and are handed to the asker only.
+    expect(JSON.stringify(view('p1'))).not.toContain('strokes');
+    const ask = (payload: unknown) => {
+      expect(room.modeAction('p1', 'sync', payload, now + 1)).toBe('reply');
+      return room.takeModeStream() as Record<string, any>;
+    };
+    expect(ask(undefined)).toMatchObject({ kind: 'voteThumbs' });
+    expect(ask(undefined).thumbs).toHaveLength(3);
+    expect(ask({ story: 1 })).toMatchObject({ kind: 'voteStory', index: 1 });
+    expect(ask({ story: 1 }).items.length).toBeGreaterThan(0);
+    expect(() => ask({ story: 99 })).toThrow();
+  });
+});
+
+describe('vote thumbnails', () => {
+  it('stay small however much was drawn', () => {
+    const points = Array.from({ length: 2000 }, (_, i) => ({ x: i % 900, y: i % 700 }));
+    const strokes = Array.from({ length: 80 }, () => ({ color: '#111111', size: 6, points }));
+    const small = thumbnail({ width: 1024, height: 768, strokes });
+    expect(small.strokes.length).toBeGreaterThan(0);
+    expect(small.strokes.reduce((sum, s) => sum + s.points.length, 0)).toBeLessThanOrEqual(240);
   });
 });

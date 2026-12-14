@@ -43,8 +43,9 @@ export class ChainGame implements ModeGame {
   /** voter id -> set of `chain:item` keys the voter starred during the reveal. */
   private stars = new Map<string, Set<string>>();
   private submitted = new Set<string>();
-  /** voter id -> the story they have open on the voting screen. */
-  private peeks = new Map<string, number>();
+  /** The answer waiting for whoever just sent `sync`. */
+  private reply: unknown = null;
+  private thumbs: Array<DrawingDoc | null> = [];
   private suggestions = new Map<string, string>();
   private cursor = new RevealCursor(0);
   private readonly preset: PresetId;
@@ -103,9 +104,9 @@ export class ChainGame implements ModeGame {
       this.toggleStar(playerId, payload);
       return 'snapshot';
     }
-    if (action === 'peek') {
-      this.peek(playerId, payload);
-      return 'snapshot';
+    if (action === 'sync') {
+      this.reply = this.voteData(payload);
+      return 'reply';
     }
     if (action === 'vote') {
       this.castVote(playerId, payload, nowMs);
@@ -208,7 +209,6 @@ export class ChainGame implements ModeGame {
         voted: this.votes.size,
         total: n,
         waiting: this.ids.filter((id) => !this.votes.has(id) && this.host.player(id)?.connected).map((id) => this.name(id)),
-        open: viewerId !== null && role !== 'display' ? this.openStory(viewerId) : null,
         mine: seat >= 0 && role !== 'display' ? this.votes.get(viewerId as string) ?? null : null,
         ownChain: seat >= 0 && role !== 'display' ? seat : null,
         canControl: viewerId !== null && role === 'player' && this.host.isHost(viewerId)
@@ -340,7 +340,7 @@ export class ChainGame implements ModeGame {
     }
     this.stage = 'vote';
     this.votes.clear();
-    this.peeks.clear();
+
     this.deadlineMs = nowMs + this.voteMs;
     this.allVotedOrFinish();
   }
@@ -421,36 +421,41 @@ export class ChainGame implements ModeGame {
     this.turnToken += 1;
   }
 
-  private peek(playerId: string, payload: unknown): void {
-    if (this.stage !== 'vote') throw new EngineError('invalid_phase', 'Voting is not open.');
-    const chain = (payload as { chain?: unknown } | null)?.chain;
-    if (chain === null) {
-      this.peeks.delete(playerId);
-      return;
-    }
-    if (typeof chain !== 'number' || !this.chains[chain]) {
-      throw new EngineError('invalid_message', 'Pick one of the stories.');
-    }
-    this.peeks.set(playerId, chain);
+  takeStream(): unknown {
+    const reply = this.reply;
+    this.reply = null;
+    return reply;
   }
 
-  /** Full items only for the one story this viewer has open, to keep snapshots small. */
-  private openStory(viewerId: string): unknown {
-    const index = this.peeks.get(viewerId);
-    if (index === undefined) return null;
-    return { index, items: this.chains[index].map((item) => this.publicItem(item)) };
+  /**
+   * Drawings for the voting screen, fetched once by whoever needs them rather than carried in every
+   * snapshot: one story in full, or a thumbnail of each story's first drawing.
+   */
+  private voteData(payload: unknown): unknown {
+    if (this.stage !== 'vote') return null;
+    const story = (payload as { story?: unknown } | null)?.story;
+    if (typeof story === 'number') {
+      const chain = this.chains[story];
+      if (!chain) throw new EngineError('invalid_message', 'Pick one of the stories.');
+      return { kind: 'voteStory', index: story, items: chain.map((item) => this.publicItem(item)) };
+    }
+    if (this.thumbs.length === 0) {
+      this.thumbs = this.chains.map((chain) => {
+        const first = chain.find((item): item is Extract<Item, { kind: 'drawing' }> => item.kind === 'drawing');
+        return first ? thumbnail(first.drawing) : null;
+      });
+    }
+    return { kind: 'voteThumbs', thumbs: this.thumbs };
   }
 
-  /** Opening and closing words plus a rough thumbnail of the first drawing. */
+  /** Opening and closing words. */
   private voteCard(chain: Item[], index: number): unknown {
     const texts = chain.filter((item): item is Extract<Item, { kind: 'text' }> => item.kind === 'text');
-    const first = chain.find((item): item is Extract<Item, { kind: 'drawing' }> => item.kind === 'drawing');
     return {
       index,
       ownerName: this.name(this.ids[index]),
       first: texts[0]?.text ?? null,
-      last: texts.length > 1 ? texts[texts.length - 1].text : null,
-      thumb: first ? thumbnail(first.drawing) : null
+      last: texts.length > 1 ? texts[texts.length - 1].text : null
     };
   }
 
@@ -463,14 +468,22 @@ export class ChainGame implements ModeGame {
   }
 }
 
-/** Every fourth point (and the last) of each stroke: recognisable at card size, a quarter of the bytes. */
-function thumbnail(drawing: DrawingDoc): DrawingDoc {
-  return {
-    ...drawing,
-    strokes: drawing.strokes.map((stroke) =>
-      stroke.fill ? stroke : { ...stroke, points: stroke.points.filter((_, i, all) => i % 4 === 0 || i === all.length - 1) }
-    )
-  };
+/** Points kept per thumbnail. Every vote resends all of them to everyone, so this bounds the memory. */
+const THUMBNAIL_POINTS = 240;
+
+/** A rough copy of a drawing: recognisable at card size, a few kilobytes at most. */
+export function thumbnail(drawing: DrawingDoc): DrawingDoc {
+  const total = drawing.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
+  const every = Math.max(1, Math.ceil(total / THUMBNAIL_POINTS));
+  let left = THUMBNAIL_POINTS;
+  const strokes: DrawingDoc['strokes'] = [];
+  for (const stroke of drawing.strokes) {
+    const points = stroke.fill ? stroke.points : stroke.points.filter((_, i, all) => i % every === 0 || i === all.length - 1);
+    if (points.length > left) break;
+    left -= points.length;
+    strokes.push({ ...stroke, points });
+  }
+  return { ...drawing, strokes };
 }
 
 export const chainMode: ModeDefinition = {
