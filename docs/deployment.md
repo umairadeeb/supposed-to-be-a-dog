@@ -88,7 +88,7 @@ curl https://<your-service>/api/health
 E2E_BASE_URL=https://<your-service> npm run e2e
 ```
 
-GitHub Actions runs server and client typecheck/Vitest, client build, and Playwright on pull requests and pushes to `main`.
+GitHub Actions runs server and client typecheck/Vitest, client build, and Playwright on pull requests.
 
 ## Load check (TypeScript server)
 
@@ -98,6 +98,10 @@ GitHub Actions runs server and client typecheck/Vitest, client build, and Playwr
 cd server && npm run build && SUPPOSED_DOG_BIND=127.0.0.1:3198 node dist/server.mjs &
 SERVER_PID=$! node scripts/soak/soak.mjs ws://127.0.0.1:3198/ws 5 8
 ```
+
+`MODE=skribbl` or `MODE=chain` plays those modes.
+
+One room of 20 bots on the same laptop: Live Draw took 52 s with **peak RSS about 120 MB** and 3 s CPU; Draw Chain (4 steps, 80 reveal items) took 82 s with **peak RSS about 280 MB** and 2.5 s CPU.
 
 Measured on a laptop (Node 26, macOS), 5 rooms of 8 bots each, one full round with dense drawings (40 strokes of 150 points per player): 74 s wall time, **peak RSS about 260 MB**, **about 3.4 s CPU** in total. Treat the RSS as an upper bound: V8 does not collect garbage eagerly when memory is free. If the host is tight on memory, cap the heap with `NODE_OPTIONS=--max-old-space-size=128`.
 

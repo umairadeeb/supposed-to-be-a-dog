@@ -6,6 +6,8 @@ A self-hosted drawing party game. Phones are the controllers, and a TV or any ot
 - **Three game modes:** Fake It, Live Draw and Draw Chain
 - **You need:** a computer or home server running one Node.js or Docker service. Use HTTPS to keep phone screens awake.
 - **Language:** English interface and built-in prompts; you can add your own prompts
+- **Kid friendly:** every mode can use single easy words
+- **A finale worth staying for:** an animated podium with cartoon faces, and fireworks, tomatoes and eggs to throw at it
 
 <p align="center"><img src="docs/screenshots/live-draw.gif" alt="Live Draw on the TV: a balloon appears stroke by stroke while players guess" width="640"></p>
 
@@ -15,19 +17,25 @@ The pictures come from real games with scripted players and doodles.
 
 ### Join
 
-<img src="docs/screenshots/tv-lobby.png" alt="TV lobby with a QR code, a room code and three players" width="640">
+<img src="docs/screenshots/tv-lobby.png" alt="TV lobby with a QR code, a room code and three players" width="640"> <img src="docs/screenshots/phone-faces.png" alt="Phone lobby: picking one of 24 cartoon faces" width="200">
 
 ### Draw
 
-Phones draw sideways, with a fill bucket and your own colors.
+Phones draw sideways, with fill and erase buckets and your own colors.
 
-<img src="docs/screenshots/phone-drawing.png" alt="Phone drawing screen with a sailing boat" width="420"> <img src="docs/screenshots/phone-colors.png" alt="Drawing tools: colors, brush sizes, fill, undo" width="420">
+<img src="docs/screenshots/phone-drawing.png" alt="Phone drawing screen with a sailing boat" width="420"> <img src="docs/screenshots/phone-colors.png" alt="Drawing tools: colors, brush sizes, fill and erase buckets, undo, close button" width="420">
 
 ### Fake It: bluff and vote
 
 <img src="docs/screenshots/tv-guessing.png" alt="A drawing of a snail on the TV while players invent fake titles" width="420"> <img src="docs/screenshots/tv-voting.png" alt="Three possible titles to vote on" width="420">
 
-<img src="docs/screenshots/tv-results.png" alt="Points for the round" width="420"> <img src="docs/screenshots/tv-final-scores.png" alt="Final podium and awards" width="420">
+<img src="docs/screenshots/tv-results.png" alt="Points for the round" width="420">
+
+### The finale
+
+The winner lifts the trophy, second and third place cheer, and everyone else cries or fumes. Every phone gets buttons for fireworks, tomatoes, eggs and confetti guns.
+
+<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the four throw buttons" width="200">
 
 ### Live Draw: guess against the clock
 
@@ -47,6 +55,8 @@ Phones draw sideways, with a fill bucket and your own colors.
 - **Fake It** (default): draw a prompt, write fake answers, vote for the truth.
 - **Live Draw**: one player draws live, everyone else types guesses against the clock. Faster guesses score more.
 - **Draw Chain**: write a word, pass it on to be drawn, pass the drawing on to be described, and so on. At the end the host steps through each chain. Choose the *Whispers* style for long sentences.
+
+**Easier words for children:** Fake It has word packs under **Prompt pack**, Live Draw has a **Words** setting, and Draw Chain has **Suggested words**. Each offers easy, medium, hard and mixed.
 
 ## Your own prompts
 
@@ -131,6 +141,10 @@ E2E_BASE_URL=https://<your-host> npm run e2e
 ```
 
 GitHub Actions runs server and client typecheck, Vitest, client build, and Playwright on pull requests.
+
+## Sounds
+
+The crowd in the finale mixes two CC0 recordings from Freesound: [Loud Applause and Cheering](https://freesound.org/s/480691/) by craigsmith and [Cheering, Whistling](https://freesound.org/s/764164/) by ShangusBurger. All other sounds are generated in the browser.
 
 ## License
 

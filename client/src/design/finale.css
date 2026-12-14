@@ -1,0 +1,260 @@
+/* Final results: podium stage, scoreboard, throwables. Transforms and flexbox only, for old TV browsers. */
+
+.finale { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; }
+.finale-show { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.finale-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  width: 100%;
+  height: min(62vh, 110vw);
+  min-height: 260px;
+  border-radius: 18px;
+  container-type: size;
+}
+.finale-scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+.podium-row { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 3%; }
+.step-column { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.step-members { display: flex; align-items: flex-end; justify-content: center; }
+.step-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #24123f;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(#fff1b8, #f0b429);
+  color: #5a3b00;
+  font-weight: 800;
+  font-size: clamp(16px, 2.4vw, 46px);
+}
+.step-0 .step-block { height: 22cqh; }
+.step-1 .step-block { height: 14cqh; background: linear-gradient(#f4f6ff, #b9c0d8); color: #333c5c; }
+.step-2 .step-block { height: 9cqh; background: linear-gradient(#ffd9b3, #cd7f42); color: #4a2400; }
+
+.contender { display: flex; flex-direction: column; align-items: center; margin: 0; min-width: 0; flex: 0 1 auto; max-width: 100%; }
+.contender figcaption {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-top: -2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(21, 10, 56, 0.85);
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(11px, 1.3vw, 28px);
+}
+.character { display: block; overflow: visible; height: 42cqh; max-width: 100%; }
+.step-1 .character, .step-2 .character { height: 36cqh; }
+.has-floor .character { height: 34cqh; }
+.has-floor .step-1 .character, .has-floor .step-2 .character { height: 29cqh; }
+.floor-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; padding: 4px 4px 6px; }
+.floor-row .contender { flex: 0 1 12%; min-width: 9%; }
+.floor-row .character { height: 22cqh; width: 100%; }
+.has-floor .step-0 .step-block { height: 15cqh; }
+.has-floor .step-1 .step-block { height: 10cqh; }
+.has-floor .step-2 .step-block { height: 7cqh; }
+.is-packed .character { height: 24cqh; }
+.is-packed .step-1 .character, .is-packed .step-2 .character { height: 21cqh; }
+.is-packed .floor-row .character { height: 16cqh; }
+.is-packed .floor-row .contender { flex-basis: 9%; }
+.is-packed .contender figcaption { font-size: clamp(9px, 0.9vw, 20px); padding: 0 4px; }
+
+.step-members .contender { flex: 0 1 auto; }
+/* Big ties wrap onto two rows of smaller players instead of becoming slivers. */
+.step-column.is-crowded .step-members { flex-wrap: wrap; }
+.step-column.is-crowded .contender { width: 12%; }
+.finale-stage .step-column.is-crowded .character { height: 16cqh; width: 100%; }
+
+/* ---- Moods ---- */
+.is-champion .ch-all { animation: hop 0.6s ease-in-out infinite; }
+.is-champion .ch-arm-left { transform: rotate(158deg); }
+.is-champion .ch-arm-right { transform: rotate(-158deg); }
+.is-champion .ch-trophy { animation: trophy-pump 0.6s ease-in-out infinite; }
+.is-cheer .ch-all { animation: hop 0.9s ease-in-out infinite; }
+.is-cheer .ch-arm-left { animation: wave-left 0.5s ease-in-out infinite alternate; }
+.is-cheer .ch-arm-right { animation: wave-right 0.5s ease-in-out infinite alternate; }
+.is-cry .ch-head { animation: sob 0.5s ease-in-out infinite; }
+.is-cry .ch-arm-left { transform: rotate(-20deg); }
+.is-cry .ch-arm-right { transform: rotate(20deg); }
+.ch-tear { animation: tear 1.05s linear infinite; }
+.is-angry .ch-all { animation: shake 0.18s linear infinite; }
+.is-angry .ch-arm-left { animation: fist-left 0.3s ease-in-out infinite alternate; }
+.is-angry .ch-arm-right { animation: fist-right 0.3s ease-in-out infinite alternate-reverse; }
+.is-angry .ch-leg-right { animation: stomp 0.36s ease-in-out infinite; }
+.ch-steam { animation: throb 0.36s ease-in-out infinite alternate; }
+
+@keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes trophy-pump { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-6px); } }
+@keyframes wave-left { from { transform: rotate(95deg); } to { transform: rotate(160deg); } }
+@keyframes wave-right { from { transform: rotate(-160deg); } to { transform: rotate(-95deg); } }
+@keyframes sob { 0%, 100% { transform: translateY(4px) rotate(0); } 50% { transform: translateY(9px) rotate(3deg); } }
+@keyframes tear { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(55px); opacity: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+@keyframes fist-left { from { transform: rotate(100deg); } to { transform: rotate(135deg); } }
+@keyframes fist-right { from { transform: rotate(-135deg); } to { transform: rotate(-100deg); } }
+@keyframes stomp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes throb { from { opacity: 0.4; } to { opacity: 1; } }
+
+/* ---- Scoreboard ---- */
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 4px solid #ffd93d;
+  border-radius: 18px;
+  background: rgba(21, 10, 56, 0.94);
+  color: #fff;
+}
+.scoreboard .scoreboard-title { margin: 0; text-align: center; color: #ffd93d; font-size: clamp(24px, 2.6vw, 56px); overflow-wrap: anywhere; }
+.scoreboard ol { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.scoreboard li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: clamp(18px, 1.7vw, 38px);
+}
+.scoreboard li.winner { background: #ffd93d; color: #24123f; }
+.scoreboard-rank { flex: 0 0 1.6em; text-align: center; font-weight: 800; }
+.scoreboard-face { flex: 0 0 auto; width: 1.8em; height: 1.8em; }
+.scoreboard-name { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.scoreboard-name strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scoreboard-name small, .scoreboard-score small { font-size: 0.55em; opacity: 0.8; }
+.scoreboard-score { flex: 0 0 auto; font-weight: 800; }
+.scoreboard ol.is-long { gap: 3px; }
+.scoreboard ol.is-long li { padding: 2px 8px; font-size: clamp(15px, 1.1vw, 26px); }
+.scoreboard ol.is-long small { display: none; }
+
+/* Side by side on a TV and on a sideways phone: podium left, scoreboard right. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .finale { flex-direction: row; align-items: stretch; }
+  .finale-show { flex: 3 1 0; }
+  .scoreboard { flex: 2 1 0; overflow-y: auto; }
+  .finale-stage { height: 62vh; }
+  .scoreboard { max-height: 72vh; }
+  /* The TV cannot scroll: leave room below for the awards and buttons. */
+  .display .finale-stage { height: 54vh; }
+  .player .finale-stage { height: calc(100vh - 220px); height: calc(100svh - 220px); min-height: 190px; }
+  .player .finale-sound { position: absolute; top: 6px; left: 6px; }
+  .player .finale-show { position: relative; }
+  .throw-button { width: 56px; height: 56px; font-size: 28px; }
+}
+/* Twenty players fit a screen that cannot scroll in two columns, ranked down each. */
+@media (orientation: landscape) and (min-width: 1000px) {
+  .scoreboard ol.is-long { display: block; column-count: 2; column-gap: 8px; }
+  .scoreboard ol.is-long li { margin-bottom: 4px; break-inside: avoid; }
+}
+/* The finale uses the whole width instead of the narrow reading column. */
+.app-shell .scores-panel.has-finale { width: 100%; max-width: none; }
+.display-grid.display-grid-finalScores { display: block; width: 100%; }
+.app-shell.player:has(.finale) .shell-main { max-width: none; }
+
+/* ---- Throwables ---- */
+.throw-bar { position: sticky; bottom: 6px; z-index: 6; display: flex; justify-content: center; gap: 10px; }
+.throw-button {
+  width: 64px;
+  height: 64px;
+  border: 3px solid #24123f;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 32px;
+  box-shadow: 0 4px 0 #24123f;
+}
+.throw-button:active { transform: translateY(3px); box-shadow: 0 1px 0 #24123f; }
+.throw-button.is-cooling { opacity: 0.45; }
+.finale-sound { align-self: center; min-height: 44px; padding: 0 18px; border: 2px solid #24123f; border-radius: 999px; background: #ffd93d; color: #24123f; font-weight: 800; }
+
+.fx-layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+.fx { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.fx-name {
+  position: absolute;
+  left: var(--from);
+  bottom: 2%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(21, 10, 56, 0.85);
+  color: #fff;
+  font-size: clamp(11px, 1.2vw, 24px);
+  opacity: 0;
+  animation: fx-name 1.6s ease-out forwards;
+}
+.fx-bit { position: absolute; width: max(6px, 1.2cqw); height: max(6px, 1.2cqw); border-radius: 2px; opacity: 0; }
+.fx-rocket {
+  position: absolute;
+  left: var(--from);
+  top: 100%;
+  width: 6px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(#fff, #ffb02e);
+  animation: fx-rise 0.55s ease-out forwards;
+}
+.fx-burst { position: absolute; left: var(--x); top: var(--y); }
+.fx-burst .fx-bit { border-radius: 50%; animation: fx-explode 1.5s 0.55s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+.fx-shot { position: absolute; left: var(--from); top: 100%; font-size: clamp(28px, 6cqw, 90px); animation: fx-fly 0.6s ease-in forwards; }
+.fx-splat {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(70px, 17cqw, 280px);
+  opacity: 0;
+  animation: fx-splat 4.4s 0.6s ease-out forwards;
+}
+.fx-drip { transform-origin: top; transform-box: fill-box; animation: fx-drip 3s 0.8s ease-in both; }
+.fx-cannon { position: absolute; bottom: 4%; }
+.fx-cannon-left { left: 3%; }
+.fx-cannon-right { right: 3%; }
+.fx-cannon-right .fx-barrel { transform: scaleX(-1); }
+.fx-barrel { display: block; font-size: clamp(32px, 7cqw, 110px); }
+.fx-cannon .fx-bit { left: 50%; top: 0; animation: fx-shoot 2.6s cubic-bezier(0.1, 0.8, 0.4, 1) forwards; }
+
+@keyframes fx-name { 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-rise { to { left: var(--x); top: var(--y); opacity: 0.2; } }
+@keyframes fx-explode {
+  0% { transform: translate(0, 0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+@keyframes fx-fly {
+  0% { transform: translate(-50%, 0) rotate(0) scale(1.4); }
+  99% { opacity: 1; }
+  100% { left: var(--x); top: var(--y); transform: translate(-50%, -50%) rotate(540deg) scale(1); opacity: 0; }
+}
+@keyframes fx-splat {
+  0% { opacity: 1; transform: translate(-50%, -40%) scale(0.2); }
+  5% { transform: translate(-50%, -40%) scale(1.2); }
+  10%, 80% { opacity: 1; transform: translate(-50%, -40%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -25%) scale(1); }
+}
+@keyframes fx-drip { from { transform: scaleY(0.15); } to { transform: scaleY(1.2); } }
+@keyframes fx-shoot {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  60% { transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); opacity: 1; }
+  100% { transform: translate(var(--dx), 10cqh) rotate(var(--spin)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale .character * { animation: none !important; }
+  .fx-rocket, .fx-shot, .fx-bit { display: none; }
+  .fx-splat { opacity: 1; animation: none; transform: translate(-50%, -40%); }
+  .fx-drip { animation: none; }
+}
+
+/* Awards share the TV screen with the finale, so both give up some height. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .display .has-awards .finale-stage { height: 40vh; }
+  .display .has-awards .scoreboard { max-height: 52vh; }
+  .display .has-awards .game-award { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+}

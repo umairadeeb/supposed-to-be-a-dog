@@ -498,9 +498,16 @@ function admit(
 function handleClientMessage(state: AppState, session: SessionKey, message: ClientMessage): void {
   switch (message.type) {
     case 'createRoom':
-      return createRoom(state, session, message.name ?? null, message.hostScreen ?? true);
+      return createRoom(state, session, message.name ?? null, message.hostScreen ?? true, message.avatar);
     case 'joinRoom':
-      return joinRoom(state, session, message.roomCode, message.name);
+      return joinRoom(state, session, message.roomCode, message.name, message.avatar);
+    case 'setAvatar':
+      return mutateCurrentRoom(state, session, (room) => {
+        room.setAvatar(session.clientId, message.avatar, state.now());
+        return 'playerListChanged';
+      });
+    case 'throwItem':
+      return throwItem(state, session, message.item);
     case 'setName':
       return setName(state, session, message.name, message.requestId ?? null);
     case 'updateRoomSettings':
@@ -621,13 +628,40 @@ function sendReaction(state: AppState, session: SessionKey, emoji: string): void
   deliverMany(messages);
 }
 
-function createRoom(state: AppState, session: SessionKey, name: string | null, hostScreen: boolean): void {
+function throwItem(state: AppState, session: SessionKey, item: unknown): void {
+  const conn = state.connection(session);
+  if (!conn || conn.role !== 'player' || conn.roomCode === null) return;
+  const roomCode = conn.roomCode;
+  const room = state.rooms.get(roomCode);
+  if (!room) return;
+  let messages: OutboundMessage[] = [];
+  try {
+    const burst = room.submitThrow(session.clientId, item, state.now());
+    if (burst) {
+      for (const other of state.connections.values()) {
+        if (other.roomCode === roomCode) messages.push([other.outbound, { type: 'throwBurst', ...burst }]);
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    messages = state.targetedError(session, error.code, error.message);
+  }
+  deliverMany(messages);
+}
+
+function createRoom(
+  state: AppState,
+  session: SessionKey,
+  name: string | null,
+  hostScreen: boolean,
+  avatar?: unknown
+): void {
   const conn = state.connection(session);
   if (!conn) {
     return;
   }
   if (conn.role === 'player') {
-    createPhoneRoom(state, session, name, hostScreen);
+    createPhoneRoom(state, session, name, hostScreen, avatar);
     return;
   }
   if (state.rooms.size >= MAX_ROOMS) {
@@ -645,7 +679,13 @@ function createRoom(state: AppState, session: SessionKey, name: string | null, h
 }
 
 /** A phone creates the room and becomes its host; a TV may attach later by code. */
-function createPhoneRoom(state: AppState, session: SessionKey, name: string | null, hostScreen: boolean): void {
+function createPhoneRoom(
+  state: AppState,
+  session: SessionKey,
+  name: string | null,
+  hostScreen: boolean,
+  avatar: unknown
+): void {
   const conn = state.connection(session);
   if (!conn) return;
   const fail = (code: string, message: string): void => deliverMany(state.targetedError(session, code, message));
@@ -665,7 +705,7 @@ function createPhoneRoom(state: AppState, session: SessionKey, name: string | nu
   const now = state.now();
   const room = new Room(roomCode, null, '', now, { createdByPhone: true, hostScreen });
   try {
-    room.upsertPlayerWithSession(session.clientId, conn.sessionToken, name ?? 'Player', now);
+    room.upsertPlayerWithSession(session.clientId, conn.sessionToken, name ?? 'Player', now, avatar);
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
     fail(error.code, error.message);
@@ -677,7 +717,7 @@ function createPhoneRoom(state: AppState, session: SessionKey, name: string | nu
   deliverMany(state.roomMessages(roomCode, 'playerListChanged'));
 }
 
-function joinRoom(state: AppState, session: SessionKey, roomCode: string, name: string): void {
+function joinRoom(state: AppState, session: SessionKey, roomCode: string, name: string, avatar?: unknown): void {
   const code = roomCode.toUpperCase();
   const conn = state.connection(session);
   if (!conn) {
@@ -685,7 +725,7 @@ function joinRoom(state: AppState, session: SessionKey, roomCode: string, name: 
   }
   const sessionToken = conn.sessionToken;
   mutateRoom(state, session, code, (room) => {
-    room.upsertPlayerWithSession(session.clientId, sessionToken, name, state.now());
+    room.upsertPlayerWithSession(session.clientId, sessionToken, name, state.now(), avatar);
     return 'playerListChanged';
   });
 }

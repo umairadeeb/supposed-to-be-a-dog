@@ -45,6 +45,8 @@ import type {
   VotingOption
 } from '../../shared/protocol';
 import { promptPackPrompts, SAFE_PROMPTS } from './prompts';
+import { AVATARS, isAvatarId, type AvatarId } from '../../shared/avatars';
+import { isThrowItem, THROW_COOLDOWN_MS, type ThrowItem } from '../../shared/protocol';
 import { wordsFor } from './words';
 import { PACK_MAX_ENTRIES, PACK_MIN_ENTRIES, cleanPack } from '../../shared/packs';
 import { getServerPack, listServerPacks } from './packs';
@@ -73,6 +75,9 @@ export interface Player {
   lastReactionMs: number;
   sessionToken: string;
   hasPlayed: boolean;
+  avatar: AvatarId;
+  /** Last throw per item, for the per-button cooldown. */
+  lastThrowMs: Partial<Record<ThrowItem, number>>;
 }
 
 export interface RoundState {
@@ -221,7 +226,13 @@ export class Room {
     this.upsertPlayerWithSession(playerId, sessionToken, name, nowMs);
   }
 
-  upsertPlayerWithSession(playerId: string, sessionToken: string, name: string, nowMs: number): void {
+  upsertPlayerWithSession(
+    playerId: string,
+    sessionToken: string,
+    name: string,
+    nowMs: number,
+    preferredAvatar?: unknown
+  ): void {
     const known = this.players.get(playerId);
     if (known && known.sessionToken !== sessionToken) {
       throw new EngineError('invalid_player_session', 'This player identity belongs to another device.');
@@ -264,7 +275,9 @@ export class Room {
         disconnectedAtMs: null,
         lastReactionMs: 0,
         sessionToken,
-        hasPlayed: restored !== null
+        hasPlayed: restored !== null,
+        avatar: this.availableAvatar(restored?.avatar ?? preferredAvatar),
+        lastThrowMs: {}
       });
     }
     this.ensureHost();
@@ -337,7 +350,8 @@ export class Room {
       this.retiredScores.set(departed.id, {
         playerId: departed.id,
         name: departed.name,
-        score: departed.score
+        score: departed.score,
+        avatar: departed.avatar
       });
     }
   }
@@ -349,6 +363,50 @@ export class Room {
       throw new EngineError('not_joined', 'Join the room before setting a name.');
     }
     player.name = this.availablePlayerName(name, playerId);
+  }
+
+  setAvatar(playerId: string, avatar: unknown, nowMs: number): void {
+    this.touch(nowMs);
+    const player = this.players.get(playerId);
+    if (!player) {
+      throw new EngineError('not_joined', 'Join the room before picking a face.');
+    }
+    if (!isAvatarId(avatar)) {
+      throw new EngineError('invalid_avatar', 'That face is not available.');
+    }
+    if ([...this.players.values()].some((other) => other.id !== playerId && other.avatar === avatar)) {
+      throw new EngineError('avatar_taken', 'Someone else already has that face.');
+    }
+    player.avatar = avatar;
+  }
+
+  /** The preferred face if it is free, else a random free one (there are more faces than seats). */
+  private availableAvatar(preferred: unknown): AvatarId {
+    const taken = new Set([...this.players.values()].map((p) => p.avatar));
+    if (isAvatarId(preferred) && !taken.has(preferred)) return preferred;
+    const free = AVATARS.filter((a) => !taken.has(a.id));
+    return free[Math.floor(rng.random() * free.length)].id;
+  }
+
+  /** Returns null when the throw is ignored (wrong phase, cooling down, gone). */
+  submitThrow(
+    playerId: string,
+    item: unknown,
+    nowMs: number
+  ): { playerId: string; name: string; item: ThrowItem; atMs: number } | null {
+    this.touch(nowMs);
+    if (!isThrowItem(item)) {
+      throw new EngineError('invalid_throw', 'You cannot throw that.');
+    }
+    const player = this.players.get(playerId);
+    if (!player) {
+      throw new EngineError('not_joined', 'Join the room before throwing things.');
+    }
+    if (this.phase !== 'finalScores' || !player.connected) return null;
+    const last = player.lastThrowMs[item];
+    if (last !== undefined && nowMs - last < THROW_COOLDOWN_MS) return null;
+    player.lastThrowMs[item] = nowMs;
+    return { playerId, name: player.name, item, atMs: nowMs };
   }
 
   private availablePlayerName(requestedName: string, excludedPlayerId: string | null): string {
@@ -960,6 +1018,7 @@ export class Room {
         : this.round.votingOptions.map((option) => ({ ...option }));
 
     return {
+      screenAttached: this.displays.size + this.viewerDisplays.size > 0,
       roomCode: this.code,
       phase: this.phase,
       gameMode: this.gameMode,
@@ -1543,7 +1602,8 @@ export class Room {
       score: player.score,
       connected: player.connected,
       spectator: player.spectator,
-      isHost: this.hostPlayerId === player.id
+      isHost: this.hostPlayerId === player.id,
+      avatar: player.avatar
     }));
   }
 
@@ -1551,7 +1611,12 @@ export class Room {
     const scoresByPlayer = new Map(this.retiredScores);
     for (const player of this.players.values()) {
       if (player.hasPlayed) {
-        scoresByPlayer.set(player.id, { playerId: player.id, name: player.name, score: player.score });
+        scoresByPlayer.set(player.id, {
+          playerId: player.id,
+          name: player.name,
+          score: player.score,
+          avatar: player.avatar
+        });
       }
     }
     return sortedValues(scoresByPlayer).sort((a, b) => b.score - a.score || cmp(a.name, b.name));

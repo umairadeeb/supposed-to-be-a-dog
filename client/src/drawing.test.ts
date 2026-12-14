@@ -60,6 +60,33 @@ function createPointerPad(portrait = false) {
   return { pad, context, fire, onChange };
 }
 
+describe('paint menu and erase bucket', () => {
+  const button = (pad: DrawingPad, label: string) =>
+    pad.root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  it('closes from its own cross', () => {
+    const { pad } = createPointerPad();
+    const drawer = pad.root.querySelector<HTMLDetailsElement>('.tools-drawer')!;
+    drawer.open = true;
+    button(pad, 'Close paint menu').click();
+    expect(drawer.open).toBe(false);
+  });
+
+  it('fills an area with white while another ink stays selected', () => {
+    const { pad, context, fire } = createPointerPad();
+    const pixels = () => ({ data: new Uint8ClampedArray(CANVAS_WIDTH * CANVAS_HEIGHT * 4) });
+    Object.assign(context, { getImageData: vi.fn(pixels), putImageData: vi.fn(), drawImage: vi.fn() });
+    button(pad, 'Erase an area').click();
+    expect(button(pad, 'Erase an area').getAttribute('aria-pressed')).toBe('true');
+    fire('pointerdown', 10, 10);
+    expect(pad.getDrawing().strokes).toMatchObject([{ color: '#ffffff', fill: true }]);
+    button(pad, 'Fill with color').click();
+    expect(button(pad, 'Erase an area').getAttribute('aria-pressed')).toBe('false');
+    fire('pointerdown', 20, 20);
+    expect(pad.getDrawing().strokes[1]).toMatchObject({ color: '#111111', fill: true });
+  });
+});
+
 describe('drawing utilities', () => {
   it('creates protocol-sized empty drawings', () => {
     expect(createEmptyDrawing()).toEqual({
@@ -428,8 +455,9 @@ describe('drawing utilities', () => {
     expect(pad.root.getAttribute('aria-busy')).toBe('true');
     expect(canvas.getAttribute('aria-disabled')).toBe('true');
     expect(canvas.tabIndex).toBe(-1);
-    for (const button of pad.root.querySelectorAll('button')) {
-      expect(button.disabled).toBe(true);
+    // Closing the paint menu changes no ink, so it stays usable.
+    for (const button of pad.root.querySelectorAll('button:not(.tools-close)')) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
     }
 
     tap(2, 300, 200);

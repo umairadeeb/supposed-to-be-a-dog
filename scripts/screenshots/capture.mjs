@@ -27,10 +27,10 @@ const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP party.
 const frames = mkdtempSync(join(tmpdir(), 'dog-gif-'));
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const shot = async (page, name) => {
-  await sleep(700);
+const shot = async (page, name, animations = 'disabled', wait = 700) => {
+  await sleep(wait);
   const png = join(frames, `${name}.png`);
-  await page.screenshot({ path: png, animations: 'disabled' });
+  await page.screenshot({ path: png, animations });
   // 256 colors keeps every still small without visible loss on this flat art.
   execFileSync('magick', [png, '-strip', '-resize', '1280x1280>', '-colors', '256', `PNG8:${join(out, `${name}.png`)}`]);
   console.log('captured', name);
@@ -71,8 +71,8 @@ async function draw(page, word, afterStroke) {
   const canvas = page.locator('canvas.draw-canvas');
   await canvas.waitFor();
   const menu = page.locator('.tools-summary');
-  // Not a tap: in Live Draw the guess feed can sit on top of the tools button.
-  const toggle = () => menu.evaluate((element) => element.click());
+  // A real tap, so anything covering the button fails the run.
+  const toggle = () => menu.click();
   for (const stroke of ART[word]) {
     await toggle();
     const preset = { '#111111': 'black', '#ff595e': 'red', '#ffca3a': 'yellow', '#34d399': 'green', '#1982c4': 'blue', '#6a4c93': 'purple', '#f957a8': 'pink' }[stroke.color];
@@ -108,6 +108,9 @@ const promptOf = async (page) => {
 async function fakeIt() {
   const game = await room();
   await shot(game.tv, 'tv-lobby');
+  await game.phones[1].getByText('Change your face').click();
+  await shot(game.phones[1], 'phone-faces');
+  await game.phones[1].getByText('Change your face').click();
   await game.tv.getByRole('button', { name: /Start/ }).first().click();
   let first = true;
   const drawRound = async () => {
@@ -148,7 +151,6 @@ async function fakeIt() {
     for (const [i, phone] of game.phones.entries()) {
       const options = phone.locator('.vote-option:not([disabled])');
       if (!(await options.count())) continue;
-      if (turn === 0 && i === 2) await shot(phone, 'phone-voting');
       // The first voter finds the truth; the others fall for a fake.
       const truth = options.filter({ hasText: new RegExp(`\\b(${Object.keys(ART).join('|')})$`, 'i') });
       await (i < 2 && (await truth.count()) ? truth : options).first().click();
@@ -159,8 +161,17 @@ async function fakeIt() {
     if (await next.count()) await next.first().click();
   }
   await sleep(8000);
-  await shot(game.tv, 'tv-final-scores');
+  await finale(game);
   await close(game);
+}
+
+// Everyone lobs something, then the screens are caught mid-flight.
+async function finale({ tv, phones }) {
+  const items = ['Tomatoes', 'Eggs', 'Confetti gun', 'Fireworks'];
+  const volley = () => Promise.all(phones.map((phone, i) => phone.getByRole('button', { name: items[i] }).click()));
+  await volley();
+  await shot(tv, 'tv-final-scores', 'allow', 1400);
+  await shot(phones[0], 'phone-final-scores', 'allow', 200);
 }
 
 async function liveDraw() {
@@ -188,7 +199,14 @@ async function liveDraw() {
       await phone.getByRole('button', { name: 'Guess' }).click();
     }
     await snap();
-    if (strokes === 4) await artist.screenshot({ path: process.env.FEED_PROBE ?? join(frames, 'probe.png') });
+    if (strokes === 4) {
+      // The paint menu must open with guesses on screen and close from its own cross.
+      await artist.locator('.tools-summary').click();
+      await artist.getByRole('button', { name: 'Erase an area' }).waitFor();
+      if (process.env.PROBE) await artist.screenshot({ path: process.env.PROBE });
+      await artist.getByRole('button', { name: 'Close paint menu' }).click();
+      await artist.getByRole('button', { name: 'Erase an area' }).waitFor({ state: 'hidden' });
+    }
   });
   await shot(guessers[0], 'phone-guessing');
   await guessers[0].getByLabel('Your guess').fill(word);

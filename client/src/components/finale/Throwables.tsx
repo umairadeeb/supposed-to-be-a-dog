@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useGame } from '../../app/GameProvider';
+import { THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
+import { playThrowSound, unlockSound } from '../../sound';
+
+const BUTTONS: Record<ThrowItem, { icon: string; label: string }> = {
+  firework: { icon: '🎆', label: 'Fireworks' },
+  tomato: { icon: '🍅', label: 'Tomatoes' },
+  egg: { icon: '🥚', label: 'Eggs' },
+  confetti: { icon: '🎉', label: 'Confetti gun' }
+};
+
+const MAX_EFFECTS = 30;
+const EFFECT_MS = 5000;
+const COLORS = ['#ff5fa2', '#33c4ff', '#ffd93d', '#6ee05a', '#a06bff', '#fff'];
+
+export interface Effect {
+  id: number;
+  item: ThrowItem;
+  name: string;
+  /** Target, in percent of the stage. */
+  x: number;
+  y: number;
+  /** Launch point along the bottom edge, in percent. */
+  from: number;
+}
+
+type Vars = CSSProperties & Record<`--${string}`, string | number>;
+
+function particles(count: number, spread: (index: number) => [number, number]): React.JSX.Element[] {
+  return Array.from({ length: count }, (_, i) => {
+    const [dx, dy] = spread(i);
+    const style: Vars = { '--dx': `${dx}cqw`, '--dy': `${dy}cqh`, '--spin': `${(i * 97) % 720}deg`, background: COLORS[i % COLORS.length] };
+    return <i key={i} className="fx-bit" style={style} />;
+  });
+}
+
+function EffectView({ effect }: { effect: Effect }): React.JSX.Element {
+  const style: Vars = { '--x': `${effect.x}%`, '--y': `${effect.y}%`, '--from': `${effect.from}%` };
+  return (
+    <div className={`fx fx-${effect.item}`} style={style}>
+      {effect.item === 'firework' ? (
+        <>
+          <span className="fx-rocket" />
+          <span className="fx-burst">
+            {particles(32, (i) => {
+              const angle = (i / 32) * Math.PI * 2;
+              const reach = i % 2 ? 16 : 10;
+              return [Math.cos(angle) * reach, Math.sin(angle) * reach * 1.6];
+            })}
+          </span>
+        </>
+      ) : null}
+      {effect.item === 'tomato' || effect.item === 'egg' ? (
+        <>
+          <span className="fx-shot">{BUTTONS[effect.item].icon}</span>
+          <svg className="fx-splat" viewBox="0 0 100 130" aria-hidden="true">
+            {effect.item === 'tomato' ? (
+              <g fill="#e0261b">
+                <path d="M50 8 L60 30 L86 16 L74 42 L98 50 L74 60 L88 86 L62 74 L58 104 Q50 120 46 100 L40 74 L14 88 L28 62 L2 52 L28 42 L14 14 L40 30Z" />
+                <path className="fx-drip" d="M34 70 v34 a6 6 0 0 0 12 0 v-34Z M66 66 v22 a5 5 0 0 0 10 0 v-22Z" />
+                <g fill="#ffd7a0"><circle cx="40" cy="46" r="3" /><circle cx="58" cy="54" r="3" /><circle cx="52" cy="38" r="2.5" /></g>
+              </g>
+            ) : (
+              <>
+                <path fill="#fffdf2" d="M48 14 Q70 6 74 30 Q98 34 86 56 Q100 82 70 80 Q64 108 46 90 Q16 100 22 70 Q0 56 22 42 Q18 14 48 14Z" />
+                <path className="fx-drip" fill="#ffb300" d="M44 62 v38 a7 7 0 0 0 14 0 v-38Z" />
+                <circle cx="50" cy="52" r="19" fill="#ffc21c" />
+                <circle cx="44" cy="45" r="5" fill="#ffe89a" />
+                <g fill="#f7e3c4" stroke="#8a6a45" strokeWidth="1.5">
+                  <path d="M4 20 L22 10 L18 22 L30 24 L14 34Z" />
+                  <path d="M80 98 L96 90 L92 112 L84 104 L74 112Z" />
+                </g>
+              </>
+            )}
+          </svg>
+        </>
+      ) : null}
+      {effect.item === 'confetti' ? (
+        <>
+          {(['left', 'right'] as const).map((side) => (
+            <span key={side} className={`fx-cannon fx-cannon-${side}`}>
+              <span className="fx-barrel">🎉</span>
+              {particles(30, (i) => [(side === 'left' ? 1 : -1) * (6 + ((i * 13) % 40)), -(30 + ((i * 29) % 60))])}
+            </span>
+          ))}
+        </>
+      ) : null}
+      <span className="fx-name">{effect.name} {BUTTONS[effect.item].icon}</span>
+    </div>
+  );
+}
+
+/** Everything flying at the podium right now. Sounds come from the shared screen, or from phones without one. */
+export function ThrowLayer(): React.JSX.Element {
+  const { subscribeThrows, role, snapshot } = useGame();
+  const [effects, setEffects] = useState<Effect[]>([]);
+  const nextId = useRef(0);
+  const audible = role === 'display' || !snapshot?.screenAttached;
+  const audibleRef = useRef(audible);
+  audibleRef.current = audible;
+
+  useEffect(() => {
+    const timers = new Set<number>();
+    const unsubscribe = subscribeThrows((burst) => {
+      const id = ++nextId.current;
+      const effect: Effect = {
+        id,
+        item: burst.item,
+        name: burst.name,
+        x: 12 + Math.random() * 76,
+        y: burst.item === 'firework' ? 14 + Math.random() * 28 : 30 + Math.random() * 45,
+        from: 10 + Math.random() * 80
+      };
+      setEffects((current) => [...current, effect].slice(-MAX_EFFECTS));
+      if (audibleRef.current) playThrowSound(burst.item);
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        setEffects((current) => current.filter((entry) => entry.id !== id));
+      }, EFFECT_MS);
+      timers.add(timer);
+    });
+    return () => {
+      unsubscribe();
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [subscribeThrows]);
+
+  return (
+    <div className="fx-layer" aria-hidden="true">
+      {effects.map((effect) => <EffectView key={effect.id} effect={effect} />)}
+    </div>
+  );
+}
+
+export function ThrowBar(): React.JSX.Element {
+  const { send, haptic } = useGame();
+  const [cooling, setCooling] = useState<ReadonlySet<ThrowItem>>(new Set());
+  const timers = useRef(new Set<number>());
+
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
+
+  const launch = (item: ThrowItem) => {
+    unlockSound();
+    if (!send({ type: 'throwItem', item })) return;
+    haptic(12);
+    setCooling((current) => new Set(current).add(item));
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setCooling((current) => {
+        const next = new Set(current);
+        next.delete(item);
+        return next;
+      });
+    }, THROW_COOLDOWN_MS);
+    timers.current.add(timer);
+  };
+
+  return (
+    <div className="throw-bar" role="group" aria-label="Throw something at the podium">
+      {THROW_ITEMS.map((item) => (
+        <button
+          key={item}
+          type="button"
+          className={`throw-button${cooling.has(item) ? ' is-cooling' : ''}`}
+          aria-label={BUTTONS[item].label}
+          title={BUTTONS[item].label}
+          disabled={cooling.has(item)}
+          onClick={() => launch(item)}
+        >
+          <span aria-hidden="true">{BUTTONS[item].icon}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
