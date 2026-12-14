@@ -229,6 +229,9 @@ export function personalizeSnapshot(room: Room, snapshot: RoomSnapshot, clientId
   if (room.game) {
     snapshot = { ...snapshot, modeView: room.modeView(clientId, role) };
   }
+  if (role === 'player') {
+    snapshot = { ...snapshot, canPlaySounds: room.canPlaySounds(clientId) };
+  }
   if (snapshot.phase !== 'voting' || role !== 'player') {
     return snapshot;
   }
@@ -508,6 +511,12 @@ function handleClientMessage(state: AppState, session: SessionKey, message: Clie
       });
     case 'throwItem':
       return throwItem(state, session, message.item);
+    case 'playSound':
+      return playSound(state, session, message.sound);
+    case 'setSoundButtons':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change room settings.', (room) =>
+        room.setSoundButtons(message.on, state.now())
+      );
     case 'setName':
       return setName(state, session, message.name, message.requestId ?? null);
     case 'updateRoomSettings':
@@ -640,6 +649,27 @@ function throwItem(state: AppState, session: SessionKey, item: unknown): void {
     if (burst) {
       for (const other of state.connections.values()) {
         if (other.roomCode === roomCode) messages.push([other.outbound, { type: 'throwBurst', ...burst }]);
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    messages = state.targetedError(session, error.code, error.message);
+  }
+  deliverMany(messages);
+}
+
+function playSound(state: AppState, session: SessionKey, sound: unknown): void {
+  const conn = state.connection(session);
+  if (!conn || conn.role !== 'player' || conn.roomCode === null) return;
+  const roomCode = conn.roomCode;
+  const room = state.rooms.get(roomCode);
+  if (!room) return;
+  let messages: OutboundMessage[] = [];
+  try {
+    const burst = room.playSound(session.clientId, sound, state.now());
+    if (burst) {
+      for (const other of state.connections.values()) {
+        if (other.roomCode === roomCode) messages.push([other.outbound, { type: 'soundPlayed', ...burst }]);
       }
     }
   } catch (error) {

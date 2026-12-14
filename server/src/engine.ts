@@ -46,7 +46,8 @@ import type {
 } from '../../shared/protocol';
 import { promptPackPrompts, SAFE_PROMPTS } from './prompts';
 import { AVATARS, isAvatarId, type AvatarId } from '../../shared/avatars';
-import { isThrowItem, THROW_COOLDOWN_MS, type ThrowItem } from '../../shared/protocol';
+import { BIRD_RIDE_MS, isThrowItem, MAX_BIRDS, THROW_COOLDOWN_MS, type ThrowItem } from '../../shared/protocol';
+import { SOUND_GAP_MS, soundById } from '../../shared/sounds';
 import { wordsFor } from './words';
 import { PACK_MAX_ENTRIES, PACK_MIN_ENTRIES, cleanPack } from '../../shared/packs';
 import { getServerPack, listServerPacks } from './packs';
@@ -148,6 +149,9 @@ export function defaultSettings(): RoomSettings {
 export const ABANDONED_AFTER_MS = 10 * 60_000;
 
 export class Room {
+  private soundButtons = true;
+  private soundBusyUntilMs = 0;
+  private soundPhase: string | null = null;
   code: string;
   hostToken: string;
   phase: GamePhase = 'lobby';
@@ -404,9 +408,51 @@ export class Room {
     }
     if (this.phase !== 'finalScores' || !player.connected) return null;
     const last = player.lastThrowMs[item];
-    if (last !== undefined && nowMs - last < THROW_COOLDOWN_MS) return null;
+    const cooldown = item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : THROW_COOLDOWN_MS;
+    if (last !== undefined && nowMs - last < cooldown) return null;
+    if (item === 'bird') {
+      const flying = [...this.players.values()].filter((p) => nowMs - (p.lastThrowMs.bird ?? -BIRD_RIDE_MS) < BIRD_RIDE_MS);
+      if (flying.length >= MAX_BIRDS) return null;
+    }
     player.lastThrowMs[item] = nowMs;
     return { playerId, name: player.name, item, atMs: nowMs };
+  }
+
+  setSoundButtons(on: boolean, nowMs: number): EngineEvent {
+    this.touch(nowMs);
+    if (this.phase !== 'lobby') {
+      throw new EngineError('invalid_phase', 'Room settings can only be changed in the lobby.');
+    }
+    this.soundButtons = on;
+    return 'snapshot';
+  }
+
+  /** Anyone in a running game who is not busy drawing. */
+  canPlaySounds(playerId: string): boolean {
+    const player = this.players.get(playerId);
+    if (!player?.connected || !this.soundButtons || this.pausedAtMs !== null) return false;
+    if (this.phase === 'lobby' || this.phase === 'finalScores') return false;
+    if (this.phase === 'drawing') return !this.round.prompts.has(playerId) || this.round.drawings.has(playerId);
+    return !(this.game?.isDrawing?.(playerId) ?? false);
+  }
+
+  /** One sound at a time for the whole room. Returns null when the press is ignored. */
+  playSound(
+    playerId: string,
+    sound: unknown,
+    nowMs: number
+  ): { playerId: string; name: string; sound: string; atMs: number } | null {
+    this.touch(nowMs);
+    const found = soundById(sound);
+    if (!found) {
+      throw new EngineError('invalid_sound', 'There is no such sound.');
+    }
+    if (!this.canPlaySounds(playerId)) return null;
+    // A new phase cuts the sound off on every screen, so it also frees the lock.
+    if (this.soundPhase === this.phase && nowMs < this.soundBusyUntilMs) return null;
+    this.soundPhase = this.phase;
+    this.soundBusyUntilMs = nowMs + found.ms + SOUND_GAP_MS;
+    return { playerId, name: this.players.get(playerId)!.name, sound: found.id, atMs: nowMs };
   }
 
   private availablePlayerName(requestedName: string, excludedPlayerId: string | null): string {
@@ -1019,6 +1065,7 @@ export class Room {
 
     return {
       screenAttached: this.displays.size + this.viewerDisplays.size > 0,
+      soundButtons: this.soundButtons,
       roomCode: this.code,
       phase: this.phase,
       gameMode: this.gameMode,

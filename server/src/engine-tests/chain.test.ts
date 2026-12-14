@@ -96,7 +96,8 @@ describe('chain game', () => {
       expect(v).toMatchObject({ stage: 'vote', total: 3, voted: 0, mine: null, ownChain: 1, canControl: false });
       expect(v.chains[0]).toMatchObject({ index: 0, ownerName: 'P1', first: 'word from p1' });
       expect(v.chains[0].last).toMatch(/^word from/);
-      expect(JSON.stringify(v.chains)).not.toContain('strokes');
+      // Only a rough thumbnail of one drawing per story travels with the list.
+      expect(v.open ?? null).toBeNull();
       expect(room.modeView(null, 'display')).toMatchObject({ stage: 'vote', mine: null, ownChain: null });
     });
 

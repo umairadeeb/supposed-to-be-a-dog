@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { THROW_ITEMS } from '../../shared/protocol';
 
 // Inbound (client to server) message schema. Shape and integer ranges match the serde types
 // in server/src/protocol.rs; content rules (name, stroke caps) are enforced by the engine.
@@ -29,7 +30,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('joinRoom'), roomCode: z.string(), name: z.string(), avatar: z.string().max(32).optional() }),
   z.object({ type: z.literal('setAvatar'), avatar: z.string().max(32) }),
-  z.object({ type: z.literal('throwItem'), item: z.enum(['firework', 'tomato', 'egg', 'confetti']) }),
+  z.object({ type: z.literal('throwItem'), item: z.enum(THROW_ITEMS) }),
+  z.object({ type: z.literal('playSound'), sound: z.string().max(32) }),
+  z.object({ type: z.literal('setSoundButtons'), on: z.boolean() }),
   z.object({ type: z.literal('setName'), name: z.string(), requestId: z.string().nullish() }),
   z.object({ type: z.literal('updateRoomSettings'), settings: roomSettings }),
   z.object({ type: z.literal('startGame') }),
