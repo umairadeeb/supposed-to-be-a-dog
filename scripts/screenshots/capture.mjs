@@ -258,7 +258,6 @@ async function drawChain() {
   }
   await game.phones[1].locator('.story-card').first().waitFor();
   await shot(game.tv, 'tv-chain-vote');
-  await shot(game.phones[1], 'phone-chain-vote');
   await game.phones[1].locator('.story-card').first().click();
   await game.phones[1].locator('.story-open').waitFor();
   await shot(game.phones[1], 'phone-chain-story');

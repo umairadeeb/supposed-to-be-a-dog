@@ -33,17 +33,21 @@ Phones draw sideways, with fill and erase buckets and your own colors.
 
 ### The finale
 
-The winner lifts the trophy, second and third place cheer, and everyone else cries or fumes. Every phone gets buttons for fireworks, tomatoes, eggs and confetti guns.
+The winner lifts the trophy, second and third place cheer, and everyone else stands beside the podium. Every phone gets buttons for fireworks, tomatoes, eggs, confetti guns and a bird ride (five birds in the sky at most).
 
-<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the four throw buttons" width="200">
+<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the throw and bird buttons" width="200">
 
 ### Live Draw: guess against the clock
 
-<img src="docs/screenshots/tv-live-draw.png" alt="The TV showing the live drawing and the guesses" width="640"> <img src="docs/screenshots/phone-guessing.png" alt="Phone guessing screen" width="200">
+<img src="docs/screenshots/tv-live-draw.png" alt="The TV showing the live drawing and the guesses" width="640"> <img src="docs/screenshots/phone-guessing.png" alt="Phone guessing screen" width="200"> <img src="docs/screenshots/phone-sounds.png" alt="Sound buttons for players who are not drawing" width="200">
 
 ### Draw Chain: see how it went wrong
 
 <img src="docs/screenshots/tv-draw-chain.png" alt="A chain: a boat, its drawing, and what the next player thought it was" width="640">
+
+Then vote for the story that got the most mixed up: tap one to see it, then vote.
+
+<img src="docs/screenshots/tv-chain-vote.png" alt="Three story cards on the TV with thumbnails" width="640"> <img src="docs/screenshots/phone-chain-story.png" alt="A whole story opened on a phone with a vote button" width="200">
 
 ## Playing with or without a shared screen
 
