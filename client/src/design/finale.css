@@ -17,7 +17,11 @@
 }
 .finale-scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-.podium-row { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 3%; }
+.stage-ground { position: relative; display: flex; align-items: flex-end; padding: 0 1%; }
+.podium-row { display: flex; flex: 1 1 0; min-width: 0; align-items: flex-end; justify-content: center; padding: 0 1%; }
+.sideline { display: flex; flex: 0 0 19%; flex-wrap: wrap-reverse; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+.sideline .contender { flex: 0 0 50%; }
+.sideline.is-crowded .contender { flex-basis: 33.33%; }
 .step-column { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 .step-members { display: flex; align-items: flex-end; justify-content: center; }
 .step-block {
@@ -49,21 +53,16 @@
   font-weight: 700;
   font-size: clamp(11px, 1.3vw, 28px);
 }
-.character { display: block; overflow: visible; height: 42cqh; max-width: 100%; }
-.step-1 .character, .step-2 .character { height: 36cqh; }
-.has-floor .character { height: 34cqh; }
-.has-floor .step-1 .character, .has-floor .step-2 .character { height: 29cqh; }
-.floor-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; padding: 4px 4px 6px; }
-.floor-row .contender { flex: 0 1 12%; min-width: 9%; }
-.floor-row .character { height: 22cqh; width: 100%; }
-.has-floor .step-0 .step-block { height: 15cqh; }
-.has-floor .step-1 .step-block { height: 10cqh; }
-.has-floor .step-2 .step-block { height: 7cqh; }
-.is-packed .character { height: 24cqh; }
-.is-packed .step-1 .character, .is-packed .step-2 .character { height: 21cqh; }
-.is-packed .floor-row .character { height: 16cqh; }
-.is-packed .floor-row .contender { flex-basis: 9%; }
+.character { display: block; overflow: visible; height: 52cqh; max-width: 100%; }
+.step-1 .character, .step-2 .character { height: 44cqh; }
+.has-sides .character { height: 48cqh; }
+.has-sides .step-1 .character, .has-sides .step-2 .character { height: 40cqh; }
+.finale-stage .sideline .character { height: 24cqh; width: 100%; }
+.finale-stage .sideline.is-crowded .character { height: 17cqh; }
+.is-packed .character { height: 36cqh; }
+.is-packed .step-1 .character, .is-packed .step-2 .character { height: 30cqh; }
 .is-packed .contender figcaption { font-size: clamp(9px, 0.9vw, 20px); padding: 0 4px; }
+.contender.is-away { visibility: hidden; }
 
 .step-members .contender { flex: 0 1 auto; }
 /* Big ties wrap onto two rows of smaller players instead of becoming slivers. */
@@ -79,27 +78,15 @@
 .is-cheer .ch-all { animation: hop 0.9s ease-in-out infinite; }
 .is-cheer .ch-arm-left { animation: wave-left 0.5s ease-in-out infinite alternate; }
 .is-cheer .ch-arm-right { animation: wave-right 0.5s ease-in-out infinite alternate; }
-.is-cry .ch-head { animation: sob 0.5s ease-in-out infinite; }
-.is-cry .ch-arm-left { transform: rotate(-20deg); }
-.is-cry .ch-arm-right { transform: rotate(20deg); }
-.ch-tear { animation: tear 1.05s linear infinite; }
-.is-angry .ch-all { animation: shake 0.18s linear infinite; }
-.is-angry .ch-arm-left { animation: fist-left 0.3s ease-in-out infinite alternate; }
-.is-angry .ch-arm-right { animation: fist-right 0.3s ease-in-out infinite alternate-reverse; }
-.is-angry .ch-leg-right { animation: stomp 0.36s ease-in-out infinite; }
-.ch-steam { animation: throb 0.36s ease-in-out infinite alternate; }
+.is-stand .ch-all { animation: sway 2.4s ease-in-out infinite; transform-origin: 60px 176px; }
+.is-stand .ch-arm-left { transform: rotate(14deg); }
+.is-stand .ch-arm-right { transform: rotate(-14deg); }
 
 @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes trophy-pump { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-6px); } }
 @keyframes wave-left { from { transform: rotate(95deg); } to { transform: rotate(160deg); } }
 @keyframes wave-right { from { transform: rotate(-160deg); } to { transform: rotate(-95deg); } }
-@keyframes sob { 0%, 100% { transform: translateY(4px) rotate(0); } 50% { transform: translateY(9px) rotate(3deg); } }
-@keyframes tear { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(55px); opacity: 0; } }
-@keyframes shake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
-@keyframes fist-left { from { transform: rotate(100deg); } to { transform: rotate(135deg); } }
-@keyframes fist-right { from { transform: rotate(-135deg); } to { transform: rotate(-100deg); } }
-@keyframes stomp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes throb { from { opacity: 0.4; } to { opacity: 1; } }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 /* ---- Scoreboard ---- */
 .scoreboard {
@@ -134,17 +121,18 @@
 .scoreboard ol.is-long { gap: 3px; }
 .scoreboard ol.is-long li { padding: 2px 8px; font-size: clamp(15px, 1.1vw, 26px); }
 .scoreboard ol.is-long small { display: none; }
+.finale-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.finale-side .tv-finale-actions { display: flex; flex-direction: column; gap: 8px; }
 
-/* Side by side on a TV and on a sideways phone: podium left, scoreboard right. */
+/* Side by side on a TV and on a sideways phone: a big podium left, a slim scoreboard right. */
 @media (orientation: landscape) and (min-width: 640px) {
   .finale { flex-direction: row; align-items: stretch; }
-  .finale-show { flex: 3 1 0; }
-  .scoreboard { flex: 2 1 0; overflow-y: auto; }
-  .finale-stage { height: 62vh; }
-  .scoreboard { max-height: 72vh; }
-  /* The TV cannot scroll: leave room below for the awards and buttons. */
-  .display .finale-stage { height: 54vh; }
-  .player .finale-stage { height: calc(100vh - 220px); height: calc(100svh - 220px); min-height: 190px; }
+  .finale-show { flex: 1 1 0; }
+  .finale-side { flex: 0 0 clamp(210px, 26%, 560px); }
+  .scoreboard { overflow-y: auto; max-height: 62vh; }
+  /* The TV cannot scroll: the stage takes what the title bar leaves. */
+  .display .finale-stage { height: calc(100vh - 150px); min-height: 320px; }
+  .player .finale-stage { height: calc(100vh - 170px); height: calc(100svh - 170px); min-height: 200px; }
   .player .finale-sound { position: absolute; top: 6px; left: 6px; }
   .player .finale-show { position: relative; }
   .throw-button { width: 56px; height: 56px; font-size: 28px; }
@@ -252,9 +240,81 @@
   .fx-drip { animation: none; }
 }
 
-/* Awards share the TV screen with the finale, so both give up some height. */
+/* Awards share the slim column with the scoreboard, so both stay compact. */
 @media (orientation: landscape) and (min-width: 640px) {
-  .display .has-awards .finale-stage { height: 40vh; }
-  .display .has-awards .scoreboard { max-height: 52vh; }
-  .display .has-awards .game-award { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+  .display .has-awards .scoreboard { max-height: 48vh; }
+  .display .has-awards .game-award { padding-top: 6px; padding-bottom: 6px; min-height: 0; }
+}
+
+/* ---- Bird rides ---- */
+.bird { position: absolute; left: 0; top: 0; width: 26cqw; max-width: 340px; margin: var(--lane) 0 0 0; animation: bird-fly 8s linear forwards; }
+.bird-body { position: relative; width: 100%; animation: bird-face 8s steps(1, end) forwards; }
+.bird .character { position: absolute; bottom: 52%; left: 30%; width: 34%; height: auto; margin: 0; }
+.finale-stage .bird .character, .finale .bird .character { height: auto; }
+.bird-art { display: block; width: 100%; overflow: visible; }
+.bird-wing { transform-origin: 100px 68px; animation: flap 0.28s ease-in-out infinite alternate; }
+.bird-name { display: block; width: max-content; margin: 0 auto; padding: 1px 8px; border-radius: 999px; background: rgba(21, 10, 56, 0.85); color: #fff; font-weight: 700; font-size: clamp(11px, 1.2vw, 24px); }
+.bird { transform: translate(-50%, -60%); }
+.bird.is-mirrored { animation-name: bird-fly-mirrored; }
+.bird.is-mirrored .bird-body { animation-name: bird-face-mirrored; }
+.bird-poop {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: max(10px, 1.6cqw);
+  height: max(12px, 2.1cqw);
+  margin-left: -0.8cqw;
+  border: 2px solid #5b4636;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: #fffdf4;
+  opacity: 0;
+  animation: poop 2.6s ease-in forwards;
+}
+
+/* Keep these points in step with PATH in Bird.tsx. */
+@keyframes bird-fly {
+  0% { left: -14%; top: 55%; }
+  12% { left: 18%; top: 24%; }
+  32% { left: 82%; top: 14%; }
+  52% { left: 16%; top: 30%; }
+  72% { left: 84%; top: 20%; }
+  88% { left: 42%; top: 40%; }
+  100% { left: 114%; top: 8%; }
+}
+@keyframes bird-fly-mirrored {
+  0% { left: 114%; top: 55%; }
+  12% { left: 82%; top: 24%; }
+  32% { left: 18%; top: 14%; }
+  52% { left: 84%; top: 30%; }
+  72% { left: 16%; top: 20%; }
+  88% { left: 58%; top: 40%; }
+  100% { left: -14%; top: 8%; }
+}
+@keyframes bird-face {
+  0% { transform: scaleX(1); }
+  32% { transform: scaleX(-1); }
+  52% { transform: scaleX(1); }
+  72% { transform: scaleX(-1); }
+  88% { transform: scaleX(1); }
+}
+@keyframes bird-face-mirrored {
+  0% { transform: scaleX(-1); }
+  32% { transform: scaleX(1); }
+  52% { transform: scaleX(-1); }
+  72% { transform: scaleX(1); }
+  88% { transform: scaleX(-1); }
+}
+@keyframes flap { from { transform: rotate(8deg) scaleY(1); } to { transform: rotate(-20deg) scaleY(-0.6); } }
+/* Falls to its spot, flattens into a splat and stays there. */
+@keyframes poop {
+  0% { opacity: 1; top: var(--y); transform: scale(1); }
+  30% { opacity: 1; top: var(--floor); transform: scale(1); }
+  34%, 90% { opacity: 1; top: var(--floor); transform: scale(2.4, 0.55); border-radius: 50%; }
+  100% { opacity: 0; top: var(--floor); transform: scale(2.6, 0.5); border-radius: 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bird { animation: none; left: 50%; top: 30%; }
+  .bird-wing { animation: none; }
+  .bird-poop { display: none; }
 }

@@ -1,3 +1,4 @@
+import { SoundBoard } from '../components/ui/SoundBoard';
 import { GameProvider, useGame } from './GameProvider';
 import { Shell } from '../components/ui/Shell';
 import { GlassPanel } from '../components/ui/GlassPanel';
@@ -98,6 +99,7 @@ export function App(): React.JSX.Element {
   return (
     <GameProvider>
       <AppRouter />
+      <SoundBoard />
     </GameProvider>
   );
 }

@@ -15,6 +15,14 @@ type ChainItem =
   | { kind: 'drawing'; authorName: string; drawing: DrawingDoc }
   | { kind: 'blank' | 'autoText'; authorName: string };
 
+interface VoteCard {
+  index: number;
+  ownerName: string;
+  first: string | null;
+  last: string | null;
+  thumb: DrawingDoc | null;
+}
+
 type ChainView =
   | {
       stage: 'step';
@@ -42,9 +50,11 @@ type ChainView =
     }
   | {
       stage: 'vote';
-      chains: Array<{ index: number; ownerName: string; first: string | null; last: string | null }>;
+      chains: VoteCard[];
       voted: number;
       total: number;
+      waiting: string[];
+      open: { index: number; items: ChainItem[] } | null;
       mine: number | null;
       ownChain: number | null;
       canControl: boolean;
@@ -129,41 +139,90 @@ function Reveal({ view, controls }: { view: Extract<ChainView, { stage: 'reveal'
   );
 }
 
+function StorySummary({ card }: { card: VoteCard }) {
+  return (
+    <span className="story-summary">
+      {card.thumb ? <DrawingCanvas drawing={card.thumb} /> : null}
+      <span>
+        <strong>{card.ownerName}'s story</strong>
+        <span>Started as <b>{card.first ?? '…'}</b></span>
+        {card.last ? <span>Ended as <b>{card.last}</b></span> : null}
+      </span>
+    </span>
+  );
+}
+
 function Vote({ view, controls }: { view: Extract<ChainView, { stage: 'vote' }>; controls: boolean }) {
   const { send } = useGame();
   const canVote = controls && view.ownChain !== null;
+  const peek = (chain: number | null) => send({ type: 'modeAction', action: 'peek', payload: { chain } });
+  const opened = controls && view.open ? view.chains[view.open.index] : null;
+  const mine = view.mine === null ? null : view.chains[view.mine];
   return (
     <GlassPanel className="chain-vote">
       <div className="turn-header">
-        <h2>Vote for your favourite chain</h2>
+        <h2>Which story got the most mixed up?</h2>
         <Deadline />
       </div>
+      {canVote ? (
+        <p>Tap a story to see it. Everyone who helped make your pick gets 100 points.</p>
+      ) : null}
       <p className="muted" role="status">
+        {mine ? `You voted for ${mine.ownerName}'s story. Tap another to change. · ` : ''}
         {view.voted} of {view.total} voted
-        {canVote ? ' · you can change your vote until time is up' : ''}
+        {!controls && view.waiting.length ? ` · waiting for ${view.waiting.join(', ')}` : ''}
       </p>
-      <ul className="chain-vote-list">
-        {view.chains.map((chain) => {
-          const own = chain.index === view.ownChain;
-          const picked = chain.index === view.mine;
-          return (
-            <li key={chain.index}>
+      {opened && view.open ? (
+        <div className="story-open">
+          <h3>{opened.ownerName}'s story</h3>
+          <ol className="chain-items">
+            {view.open.items.map((item, i) => (
+              <li key={i}>
+                <span className="eyebrow">
+                  {item.kind === 'drawing' || item.kind === 'blank' ? 'Drew' : i === 0 ? 'Started with' : 'Guessed'}
+                </span>
+                <ItemCard item={item} />
+              </li>
+            ))}
+          </ol>
+          <div className="story-actions">
+            {!canVote ? null : opened.index === view.ownChain ? (
+              <p className="muted">This one is yours, so you can't vote for it.</p>
+            ) : (
               <Button
-                type="button"
-                variant={picked ? 'primary' : 'secondary'}
                 wide
-                disabled={!canVote || own}
-                aria-pressed={picked}
-                onClick={() => send({ type: 'modeAction', action: 'vote', payload: { chain: chain.index } })}
+                onClick={() => {
+                  send({ type: 'modeAction', action: 'vote', payload: { chain: opened.index } });
+                  peek(null);
+                }}
               >
-                {chain.first ?? '…'}
-                {chain.last ? ` → ${chain.last}` : ''}
-                <span className="muted"> · started by {chain.ownerName}{own ? ' (yours)' : ''}</span>
+                Vote for this story
               </Button>
-            </li>
-          );
-        })}
-      </ul>
+            )}
+            <Button variant="ghost" wide onClick={() => peek(null)}>Back to all stories</Button>
+          </div>
+        </div>
+      ) : (
+        <ul className="chain-vote-list">
+          {view.chains.map((card) => {
+            const own = card.index === view.ownChain;
+            const picked = card.index === view.mine;
+            const className = `story-card${picked ? ' is-picked' : ''}`;
+            return (
+              <li key={card.index}>
+                {controls ? (
+                  <button type="button" className={className} aria-pressed={picked} onClick={() => peek(card.index)}>
+                    <StorySummary card={card} />
+                    <em>{own ? "Yours, can't vote" : picked ? '✓ Your vote' : 'See story'}</em>
+                  </button>
+                ) : (
+                  <div className={className}><StorySummary card={card} /></div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {controls && view.canControl ? (
         <Button variant="ghost" onClick={() => send({ type: 'startGame' })}>
           End vote now

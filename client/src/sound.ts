@@ -5,6 +5,12 @@ type CueName = 'join' | 'phase' | 'submit' | 'results' | 'correct' | 'fooled' | 
 export type SoundScope = 'display' | 'controller';
 export type SoundMode = 'off' | 'effects' | 'full';
 
+/** Recorded effects (all CC0, see assets/sfx/CREDITS.md), keyed by file name. */
+const SAMPLE_URLS: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }))
+    .map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -4), url])
+);
+
 interface CueStep {
   frequency: number;
   offset: number;
@@ -56,6 +62,7 @@ let mode = readSoundPreference();
 let scope: SoundScope = 'display';
 let music: PartyMusic | null = null;
 let phase: GamePhase | null = null;
+let musicHost = false;
 let unlocked = false;
 const activeCues = new Map<OscillatorNode, GainNode>();
 const playedKeys = new Set<string>();
@@ -64,9 +71,10 @@ function readSoundPreference(): SoundMode {
   try {
     const stored = localStorage.getItem('supposed-dog-audio');
     if (stored === 'off' || stored === 'effects' || stored === 'full') return stored;
-    return localStorage.getItem('supposed-dog-sound') === 'on' ? 'effects' : 'off';
+    // Sound is on by default; only someone who switched it off stays silent.
+    return localStorage.getItem('supposed-dog-sound') === 'off' ? 'off' : 'full';
   } catch {
-    return 'off';
+    return 'full';
   }
 }
 
@@ -86,7 +94,7 @@ export function soundEnabled(): boolean {
 export function soundMode(): SoundMode { return mode; }
 
 function syncMusic(): void {
-  music?.setScene(mode === 'full' && scope === 'display' && unlocked &&
+  music?.setScene(mode === 'full' && (scope === 'display' || musicHost) && unlocked &&
     audioContext?.state === 'running' && !document.hidden ? musicSceneForPhase(phase) : null);
 }
 
@@ -126,6 +134,12 @@ export function setSoundScope(nextScope: SoundScope): void {
   syncMusic();
 }
 
+/** In a room without a shared screen the host phone plays the background music. */
+export function setMusicHost(next: boolean): void {
+  musicHost = next;
+  syncMusic();
+}
+
 export function setSoundPhase(next: GamePhase | null): void {
   phase = next;
   syncMusic();
@@ -140,6 +154,7 @@ export function stopSound(): void {
     envelope.disconnect();
   }
   activeCues.clear();
+  stopSamples.forEach((stop) => stop());
 }
 
 export function playCue(name: CueName, key?: string): void {
@@ -219,30 +234,72 @@ function noise(context: AudioContext, start: number, duration: number, cutoff: n
   source.start(start);
 }
 
-export type ThrowSound = 'firework' | 'tomato' | 'egg' | 'confetti';
+const sampleBuffers = new Map<string, Promise<AudioBuffer>>();
+const stopSamples = new Set<() => void>();
+let lastFartAt = -1;
+
+/** Plays a recorded effect. Returns a stop function, or null when this screen is silent. */
+export function playSample(name: string, delaySeconds = 0): (() => void) | null {
+  const context = liveContext();
+  const url = SAMPLE_URLS[name];
+  if (!context || !url) return null;
+  const at = context.currentTime + delaySeconds;
+  // Five birds drop at once; one fart at a time is funnier than a wall of them.
+  if (name === 'fart') {
+    if (lastFartAt >= 0 && Math.abs(at - lastFartAt) < 0.45) return null;
+    lastFartAt = at;
+  }
+  let stopped = false;
+  let source: AudioBufferSourceNode | null = null;
+  const stop = () => {
+    stopped = true;
+    stopSamples.delete(stop);
+    try { source?.stop(); } catch { /* never started */ }
+  };
+  stopSamples.add(stop);
+  music?.duck();
+  let buffer = sampleBuffers.get(name);
+  if (!buffer) {
+    buffer = fetch(url).then((response) => response.arrayBuffer()).then((bytes) => context.decodeAudioData(bytes));
+    sampleBuffers.set(name, buffer);
+  }
+  void buffer.then((audio) => {
+    if (stopped) return;
+    source = context.createBufferSource();
+    source.buffer = audio;
+    source.connect(context.destination);
+    source.onended = () => stopSamples.delete(stop);
+    source.start(Math.max(context.currentTime, at));
+  }).catch(() => { sampleBuffers.delete(name); stopSamples.delete(stop); });
+  return stop;
+}
+
+export type ThrowSound = 'firework' | 'tomato' | 'egg' | 'confetti' | 'bird';
+
+/** Sample and the moment the thing lands. */
+const THROW_SAMPLES: Record<ThrowSound, [string, number]> = {
+  firework: ['firework', 0.45],
+  tomato: ['splat', 0.55],
+  egg: ['egg', 0.55],
+  confetti: ['popper', 0],
+  bird: ['whistle', 0]
+};
 
 export function playThrowSound(item: ThrowSound): void {
+  const [name, delay] = THROW_SAMPLES[item];
+  playSample(name, delay);
+}
+
+/** Two soft thumps, pitched high enough for a phone speaker to reproduce. */
+export function playHeartbeat(): void {
   const context = liveContext();
   if (!context) return;
   const t = context.currentTime;
   try {
-    if (item === 'firework') {
-      tone(context, t, 0.55, 300, 1800, 0.05, 'sine');
-      noise(context, t + 0.55, 0.9, 900, 0.5);
-      for (let i = 0; i < 6; i += 1) noise(context, t + 0.8 + i * 0.11, 0.06, 7000, 0.12);
-    } else if (item === 'tomato') {
-      tone(context, t, 0.3, 500, 200, 0.05, 'triangle');
-      noise(context, t + 0.6, 0.25, 700, 0.6);
-    } else if (item === 'egg') {
-      tone(context, t, 0.3, 700, 300, 0.04, 'triangle');
-      noise(context, t + 0.6, 0.05, 6000, 0.4);
-      noise(context, t + 0.65, 0.22, 1200, 0.35);
-    } else {
-      noise(context, t, 0.2, 3000, 0.45);
-      tone(context, t, 0.15, 900, 1500, 0.06, 'square');
-    }
+    tone(context, t, 0.16, 130, 60, 0.32, 'triangle');
+    tone(context, t + 0.18, 0.14, 110, 55, 0.22, 'triangle');
   } catch {
-    // Effects are decoration; a browser that refuses a node just stays quiet.
+    // Effects are decoration.
   }
 }
 
@@ -255,6 +312,7 @@ export function playFinaleSound(crowdUrl: string): (() => void) | null {
   let stopped = false;
   let crowd: AudioBufferSourceNode | null = null;
   music?.duck();
+  playSample('applause', 3.5);
   const t = context.currentTime;
   try {
     for (let i = 0; i < 24; i += 1) noise(context, t + i * 0.045, 0.06, 500, 0.05 + i * 0.008);

@@ -1,7 +1,7 @@
 import { playerAccentSlot } from '../../player-identity';
 import { faceArt } from './faces';
 
-export type Mood = 'champion' | 'cheer' | 'cry' | 'angry';
+export type Mood = 'champion' | 'cheer' | 'stand';
 
 const SHIRTS = ['#ff5fa2', '#33c4ff', '#ffb02e', '#6ee05a', '#a06bff', '#ff6a4d', '#24d3b5', '#ffd93d'];
 const INK = '#24123f';
@@ -45,22 +45,6 @@ export function Character({ playerId, avatar, mood }: { playerId: string; avatar
         <path d="M38 100 Q60 90 82 100 L78 146 Q60 152 42 146Z" fill={shirt} stroke={INK} strokeWidth="3" />
         <g className="ch-head">
           <g transform="translate(0 -12) scale(1.2)">{faceArt(avatar)}</g>
-          {mood === 'angry' ? (
-            <g className="ch-steam" fill="none" stroke="#ff3b30" strokeWidth="4" strokeLinecap="round">
-              <path d="M16 20 l-8 -8 M14 34 l-12 -2 M104 20 l8 -8 M106 34 l12 -2" />
-              <circle cx="60" cy="52" r="46" fill="#ff3b30" opacity="0.25" stroke="none" />
-            </g>
-          ) : null}
-          {mood === 'cry' ? (
-            <g fill="#6fd3ff" stroke="#1d7fb8" strokeWidth="1.5">
-              {[0, 1, 2].map((i) => (
-                <g key={i} className="ch-tear" style={{ animationDelay: `${i * 0.35}s` }}>
-                  <path d="M42 56 q7 10 0 14 q-7 -4 0 -14" />
-                  <path d="M78 58 q7 10 0 14 q-7 -4 0 -14" />
-                </g>
-              ))}
-            </g>
-          ) : null}
         </g>
         <Arm side="left" shirt={shirt} />
         <Arm side="right" shirt={shirt} />

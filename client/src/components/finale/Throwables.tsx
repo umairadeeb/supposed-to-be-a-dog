@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useGame } from '../../app/GameProvider';
-import { THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
-import { playThrowSound, unlockSound } from '../../sound';
+import { BIRD_RIDE_MS, MAX_BIRDS, THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
+import { playSample, playThrowSound, unlockSound } from '../../sound';
+import { BIRD_EFFECT_MS, BirdRide, DROP_TIMES } from './Bird';
 
 const BUTTONS: Record<ThrowItem, { icon: string; label: string }> = {
   firework: { icon: '🎆', label: 'Fireworks' },
   tomato: { icon: '🍅', label: 'Tomatoes' },
   egg: { icon: '🥚', label: 'Eggs' },
-  confetti: { icon: '🎉', label: 'Confetti gun' }
+  confetti: { icon: '🎉', label: 'Confetti gun' },
+  bird: { icon: '🐦', label: 'Ride a bird' }
 };
 
 const MAX_EFFECTS = 30;
@@ -16,6 +18,12 @@ const COLORS = ['#ff5fa2', '#33c4ff', '#ffd93d', '#6ee05a', '#a06bff', '#fff'];
 
 export interface Effect {
   id: number;
+  playerId: string;
+  avatar: string | undefined;
+  /** A bird still in the sky (its rider is off the podium). */
+  flying: boolean;
+  /** Where each poop of a bird lands, in percent of the stage. */
+  floors: number[];
   item: ThrowItem;
   name: string;
   /** Target, in percent of the stage. */
@@ -86,26 +94,49 @@ function EffectView({ effect }: { effect: Effect }): React.JSX.Element {
           ))}
         </>
       ) : null}
-      <span className="fx-name">{effect.name} {BUTTONS[effect.item].icon}</span>
+      {effect.item === 'bird' ? (
+        <BirdRide
+          playerId={effect.playerId}
+          avatar={effect.avatar}
+          name={effect.name}
+          mirrored={effect.id % 2 === 0}
+          lane={(effect.id % 5) * 5 - 6}
+          floors={effect.floors}
+          flying={effect.flying}
+        />
+      ) : (
+        <span className="fx-name">{effect.name} {BUTTONS[effect.item].icon}</span>
+      )}
     </div>
   );
 }
 
-/** Everything flying at the podium right now. Sounds come from the shared screen, or from phones without one. */
-export function ThrowLayer(): React.JSX.Element {
-  const { subscribeThrows, role, snapshot } = useGame();
+/** Everything flying at the podium right now, with its sounds. */
+export function useThrowEffects(): Effect[] {
+  const { subscribeThrows, snapshot } = useGame();
   const [effects, setEffects] = useState<Effect[]>([]);
   const nextId = useRef(0);
-  const audible = role === 'display' || !snapshot?.screenAttached;
-  const audibleRef = useRef(audible);
-  audibleRef.current = audible;
+  const playersRef = useRef(snapshot?.players);
+  playersRef.current = snapshot?.players;
 
   useEffect(() => {
     const timers = new Set<number>();
+    const later = (ms: number, run: () => void) => {
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        run();
+      }, ms);
+      timers.add(timer);
+    };
     const unsubscribe = subscribeThrows((burst) => {
       const id = ++nextId.current;
+      const bird = burst.item === 'bird';
       const effect: Effect = {
         id,
+        playerId: burst.playerId,
+        avatar: playersRef.current?.find((player) => player.id === burst.playerId)?.avatar,
+        flying: bird,
+        floors: DROP_TIMES.map(() => 62 + Math.random() * 34),
         item: burst.item,
         name: burst.name,
         x: 12 + Math.random() * 76,
@@ -113,12 +144,16 @@ export function ThrowLayer(): React.JSX.Element {
         from: 10 + Math.random() * 80
       };
       setEffects((current) => [...current, effect].slice(-MAX_EFFECTS));
-      if (audibleRef.current) playThrowSound(burst.item);
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
+      playThrowSound(burst.item);
+      if (bird) {
+        DROP_TIMES.forEach((time) => later(time * BIRD_RIDE_MS, () => playSample('fart')));
+        later(BIRD_RIDE_MS, () => {
+          setEffects((current) => current.map((entry) => (entry.id === id ? { ...entry, flying: false } : entry)));
+        });
+      }
+      later(bird ? BIRD_EFFECT_MS : EFFECT_MS, () => {
         setEffects((current) => current.filter((entry) => entry.id !== id));
-      }, EFFECT_MS);
-      timers.add(timer);
+      });
     });
     return () => {
       unsubscribe();
@@ -126,6 +161,10 @@ export function ThrowLayer(): React.JSX.Element {
     };
   }, [subscribeThrows]);
 
+  return effects;
+}
+
+export function ThrowLayer({ effects }: { effects: Effect[] }): React.JSX.Element {
   return (
     <div className="fx-layer" aria-hidden="true">
       {effects.map((effect) => <EffectView key={effect.id} effect={effect} />)}
@@ -133,8 +172,11 @@ export function ThrowLayer(): React.JSX.Element {
   );
 }
 
-export function ThrowBar(): React.JSX.Element {
-  const { send, haptic } = useGame();
+export function ThrowBar({ effects }: { effects: Effect[] }): React.JSX.Element {
+  const { send, haptic, clientId } = useGame();
+  const flying = effects.filter((effect) => effect.flying);
+  // One bird each, five in the sky: the server enforces it, this just greys the button.
+  const birdBlocked = flying.length >= MAX_BIRDS || flying.some((effect) => effect.playerId === clientId);
   const [cooling, setCooling] = useState<ReadonlySet<ThrowItem>>(new Set());
   const timers = useRef(new Set<number>());
 
@@ -152,7 +194,7 @@ export function ThrowBar(): React.JSX.Element {
         next.delete(item);
         return next;
       });
-    }, THROW_COOLDOWN_MS);
+    }, item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : THROW_COOLDOWN_MS);
     timers.current.add(timer);
   };
 
@@ -165,7 +207,7 @@ export function ThrowBar(): React.JSX.Element {
           className={`throw-button${cooling.has(item) ? ' is-cooling' : ''}`}
           aria-label={BUTTONS[item].label}
           title={BUTTONS[item].label}
-          disabled={cooling.has(item)}
+          disabled={cooling.has(item) || (item === 'bird' && birdBlocked)}
           onClick={() => launch(item)}
         >
           <span aria-hidden="true">{BUTTONS[item].icon}</span>

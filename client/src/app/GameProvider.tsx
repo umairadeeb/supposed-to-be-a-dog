@@ -36,7 +36,9 @@ import {
   type RoomSnapshot,
   type ServerMessage
 } from '../protocol';
-import { playCue, setSoundMode, setSoundScope, setSoundPhase, soundEnabled, soundMode, stopSound, unlockSound, type SoundMode } from '../sound';
+import { playCue, playHeartbeat, playSample, setMusicHost, setSoundMode, setSoundScope, setSoundPhase, soundEnabled, soundMode, stopSound, unlockSound, type SoundMode } from '../sound';
+import { SOUND_GAP_MS, soundById } from '../../../shared/sounds';
+import { beatIntervalMs, HEARTBEAT_FROM_MS, needsToAct } from '../heartbeat';
 import { PendingRenameCache } from '../pending-rename-cache';
 import { preferredAvatar } from '../avatar-pref';
 import { clearTurnDraft, reconcileTurnDraft } from '../turn-draft-cache';
@@ -47,6 +49,7 @@ import {
   syncServerClock,
   syncServerTime
 } from '../time';
+import { isSelfHost } from '../host';
 
 export type ClientRole = 'display' | 'player';
 
@@ -56,6 +59,7 @@ export interface PendingJoin {
 }
 
 export type ThrowBurst = Extract<ServerMessage, { type: 'throwBurst' }>;
+export interface NowPlaying { name: string; icon: string; label: string; until: number }
 
 export interface ReactionBurst {
   id: number;
@@ -78,6 +82,8 @@ interface GameContextValue {
   pendingSubmission: PendingSubmission | null;
   deadlineLabel: string;
   deadlineUrgent: boolean;
+  /** The sound button currently playing for the room, if any. */
+  nowPlaying: NowPlaying | null;
   soundOn: boolean;
   audioMode: SoundMode;
   selectSoundMode: (mode: SoundMode) => void;
@@ -280,6 +286,22 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       throwListenersRef.current.delete(listener);
     };
   }, []);
+
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
+  const stopSoundButtonRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!nowPlaying) return;
+    const timer = window.setTimeout(() => setNowPlaying(null), nowPlaying.until - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [nowPlaying]);
+
+  // A new phase cuts off whatever a sound button started.
+  useEffect(() => {
+    stopSoundButtonRef.current?.();
+    stopSoundButtonRef.current = null;
+    setNowPlaying(null);
+  }, [snapshot?.phase]);
 
   useEffect(() => {
     pendingJoinRef.current = pendingJoin;
@@ -620,6 +642,14 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
           }, 1600);
           break;
         }
+        case 'soundPlayed': {
+          const found = soundById(message.sound);
+          if (!found) break;
+          stopSoundButtonRef.current?.();
+          stopSoundButtonRef.current = playSample(found.id);
+          setNowPlaying({ name: message.name, icon: found.icon, label: found.label, until: Date.now() + found.ms + SOUND_GAP_MS });
+          break;
+        }
         case 'throwBurst':
           throwListenersRef.current.forEach((listener) => listener(message));
           break;
@@ -893,6 +923,24 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
     return () => window.clearInterval(id);
   }, [boot.role, snapshot?.deadlineMs, snapshot?.turnToken]);
 
+  // Heartbeat through the last 20 seconds, faster as they run out.
+  useEffect(() => {
+    let timer = 0;
+    const beat = () => {
+      const current = snapshotRef.current;
+      const remaining = current?.deadlineMs ? current.deadlineMs - nowMs() : 0;
+      const beating = current !== null && remaining > 0 && remaining <= HEARTBEAT_FROM_MS &&
+        needsToAct(current, boot.role === 'display', clientId);
+      if (beating) playHeartbeat();
+      timer = window.setTimeout(beat, beating ? beatIntervalMs(remaining) : 250);
+    };
+    beat();
+    return () => window.clearTimeout(timer);
+  }, [boot.role, clientId]);
+
+  const musicHost = boot.role === 'player' && !snapshot?.screenAttached && isSelfHost(snapshot?.players ?? [], clientId);
+  useEffect(() => setMusicHost(musicHost), [musicHost]);
+
   const joinRoom = useCallback(
     (roomCode: string, name: string) => {
       const normalizedRoomCode = roomCode.trim().toUpperCase();
@@ -1048,6 +1096,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       pendingSubmission,
       deadlineLabel,
       deadlineUrgent,
+      nowPlaying,
       soundOn,
       audioMode,
       selectSoundMode,
@@ -1085,6 +1134,7 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
       pendingSubmission,
       deadlineLabel,
       deadlineUrgent,
+      nowPlaying,
       soundOn,
       audioMode,
       selectSoundMode,

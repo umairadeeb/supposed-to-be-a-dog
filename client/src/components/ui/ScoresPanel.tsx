@@ -39,36 +39,8 @@ export function ScoresPanel({
   const displayShareFallback = role === 'display';
   const showShare = showPodium && displayShareFallback && shareReady;
 
-  return (
-    <GlassPanel className={`scores-panel${showPodium ? ' has-finale' : ''}${showPodium && awards?.length ? ' has-awards' : ''}`} id="scores-panel">
-      {showPodium ? <Confetti variant="final" /> : null}
-      {practice ? (
-        <div className="winner-callout">
-          <p className="eyebrow">Practice · scores off</p>
-          <h2>Warm-up complete</h2>
-        </div>
-      ) : null}
-      {showPodium ? <Finale scores={scores} headline={scores.some((s) => s.score > 0) ? finalWinnerText(scores) : 'Everybody wins'} /> : null}
-      {listedScores.length > 0 ? (
-        <div className="score-list">
-          {listedScores.map((score) => {
-            const title = titles.get(score.playerId);
-            const rank = competitionRank(scores, score);
-            return (
-              <div
-                key={score.playerId}
-                className={`score-row ${rank === 1 ? 'winner' : ''}`}
-              >
-                <span>
-                  {rank}. {score.name}
-                  {title ? ` · ${title}` : ''}
-                </span>
-                <span className="pill">{score.score} pts</span>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+  const extras = (
+    <>
       {showPodium && awards ? <GameAwards awards={awards} selfId={role === 'player' ? selfId : undefined} /> : null}
       {actions || showShare ? (
         <div className="tv-finale-actions">
@@ -92,6 +64,43 @@ export function ScoresPanel({
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+
+  return (
+    <GlassPanel className={`scores-panel${showPodium ? ' has-finale' : ''}${showPodium && awards?.length ? ' has-awards' : ''}`} id="scores-panel">
+      {showPodium ? <Confetti variant="final" /> : null}
+      {practice ? (
+        <div className="winner-callout">
+          <p className="eyebrow">Practice · scores off</p>
+          <h2>Warm-up complete</h2>
+        </div>
+      ) : null}
+      {listedScores.length > 0 ? (
+        <div className="score-list">
+          {listedScores.map((score) => {
+            const title = titles.get(score.playerId);
+            const rank = competitionRank(scores, score);
+            return (
+              <div
+                key={score.playerId}
+                className={`score-row ${rank === 1 ? 'winner' : ''}`}
+              >
+                <span>
+                  {rank}. {score.name}
+                  {title ? ` · ${title}` : ''}
+                </span>
+                <span className="pill">{score.score} pts</span>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {showPodium ? (
+        <Finale scores={scores} headline={scores.some((s) => s.score > 0) ? finalWinnerText(scores) : 'Everybody wins'}>
+          {extras}
+        </Finale>
+      ) : extras}
     </GlassPanel>
   );
 }
