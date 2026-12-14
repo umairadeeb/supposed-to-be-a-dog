@@ -68,6 +68,13 @@ describe('party audio', () => {
     expect(oscillators).toHaveLength(count);
   });
 
+  it('is on with music by default, and stays off for someone who switched it off', async () => {
+    expect((await import('./sound')).soundMode()).toBe('full');
+    vi.resetModules();
+    localStorage.setItem('supposed-dog-sound', 'off');
+    expect((await import('./sound')).soundMode()).toBe('off');
+  });
+
   it('preserves legacy effects preference and tolerates missing or rejected audio', async () => {
     localStorage.setItem('supposed-dog-sound', 'on');
     const sound = await import('./sound');

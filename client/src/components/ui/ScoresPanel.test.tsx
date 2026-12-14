@@ -24,11 +24,11 @@ describe('ScoresPanel', () => {
     expect(markup).not.toContain('Runner-up');
   });
 
-  it('puts fourth place and below on the floor, crying or angry', () => {
+  it('stands fourth place and below calmly beside the podium', () => {
     const entries = scores(Array.from({ length: 20 }, (_, i): [string, number] => [`Player ${i + 1}`, 2000 - i * 100]));
     const standings = standingsFor(entries);
     expect(standings.slice(0, 3).map((e) => e.mood)).toEqual(['champion', 'cheer', 'cheer']);
-    expect(standings.slice(3).map((e) => e.mood).slice(0, 4)).toEqual(['cry', 'angry', 'cry', 'angry']);
+    expect(standings.slice(3).map((e) => e.mood).slice(0, 4)).toEqual(['stand', 'stand', 'stand', 'stand']);
     const markup = renderToStaticMarkup(<ScoresPanel scores={entries} podium role="display" />);
     expect(markup.match(/class="contender"/g)).toHaveLength(20);
     expect(markup.match(/class="scoreboard-face"/g)).toHaveLength(20);

@@ -72,7 +72,8 @@ function readSoundPreference(): SoundMode {
     const stored = localStorage.getItem('supposed-dog-audio');
     if (stored === 'off' || stored === 'effects' || stored === 'full') return stored;
     // Sound is on by default; only someone who switched it off stays silent.
-    return localStorage.getItem('supposed-dog-sound') === 'off' ? 'off' : 'full';
+    const legacy = localStorage.getItem('supposed-dog-sound');
+    return legacy === 'off' ? 'off' : legacy === 'on' ? 'effects' : 'full';
   } catch {
     return 'full';
   }
