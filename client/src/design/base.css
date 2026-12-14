@@ -249,3 +249,13 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.build-id {
+  position: fixed;
+  right: max(3px, env(safe-area-inset-right));
+  bottom: max(1px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  font: 8px/1 monospace;
+  opacity: 0.45;
+  pointer-events: none;
+}
