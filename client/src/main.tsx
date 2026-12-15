@@ -17,8 +17,14 @@ if (!root) {
   throw new Error('App root was not found.');
 }
 
-// Avoid StrictMode double-mount for WebSocket room creation.
-createRoot(root).render(<App />);
+const reactRoot = createRoot(root);
+if (new URLSearchParams(window.location.search).has('finale3d')) {
+  // Device speed test for the 3D finale; loaded on demand so the game does not download it.
+  void import('./components/finale3d/Prototype').then(({ Prototype }) => reactRoot.render(<Prototype />));
+} else {
+  // Avoid StrictMode double-mount for WebSocket room creation.
+  reactRoot.render(<App />);
+}
 
 registerServiceWorker();
 

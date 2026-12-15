@@ -1,0 +1,6 @@
+/* Speed test page for the 3D finale (?finale3d). */
+.finale3d-test { position: fixed; inset: 0; background: #5d9c46; }
+.finale3d-test-bar { position: absolute; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: #24123f; color: #fff; }
+.finale3d-test-bar strong { margin-right: auto; }
+.finale3d-test-bar button { min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 12px; background: transparent; color: #fff; font: inherit; }
+.finale3d-test-bar button[aria-pressed='true'] { background: #ffd93d; border-color: #ffd93d; color: #24123f; }
