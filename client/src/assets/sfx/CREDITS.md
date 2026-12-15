@@ -25,3 +25,5 @@ All files are CC0 (public domain) from Freesound, trimmed, mixed to mono and lou
 | `egg.mp3` | [Egg Crack](https://freesound.org/s/150479/) | davdud101 |
 | `firework.mp3` | [big boom](https://freesound.org/s/435695/) | SamsterBirdies |
 | `popper.mp3` | [explosion_06](https://freesound.org/s/587196/) | derplayer |
+| `catfight.mp3` | [cat fight.wav](https://freesound.org/s/647307/) | jess90 |
+| `hiss.mp3` | [catHisses1.wav](https://freesound.org/s/146963/) | Zabuhailo |

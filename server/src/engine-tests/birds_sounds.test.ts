@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BIRD_RIDE_MS, MAX_BIRDS, THROW_COOLDOWN_MS } from '../../../shared/protocol';
+import { BIRD_RIDE_MS, CAT_ATTACK_MS, CAT_COOLDOWN_MS, MAX_BIRDS, MAX_CAT_ATTACKS, THROW_COOLDOWN_MS } from '../../../shared/protocol';
 import { registerBuiltinModes } from '../modes';
 import { emptyDrawing, expectEngineError, roomWithPlayers } from './helpers';
 
@@ -25,6 +25,29 @@ describe('bird rides', () => {
     for (let i = 1; i <= MAX_BIRDS; i += 1) expect(room.submitThrow(`p${i}`, 'bird', 1000)).not.toBeNull();
     expect(room.submitThrow(`p${MAX_BIRDS + 1}`, 'bird', 1001)).toBeNull();
     expect(room.submitThrow(`p${MAX_BIRDS + 1}`, 'bird', 1000 + BIRD_RIDE_MS)).not.toBeNull();
+  });
+});
+
+describe('cat attacks', () => {
+  const finished = (players: number) => {
+    const room = roomWithPlayers();
+    for (let i = 4; i <= players; i += 1) room.upsertPlayer(`p${i}`, `P${i}`, 1);
+    room.phase = 'finalScores';
+    return room;
+  };
+
+  it('cools down per player', () => {
+    const room = finished(3);
+    expect(room.submitThrow('p1', 'cat', 1000)).not.toBeNull();
+    expect(room.submitThrow('p1', 'cat', 1000 + CAT_COOLDOWN_MS - 1)).toBeNull();
+    expect(room.submitThrow('p1', 'cat', 1000 + CAT_COOLDOWN_MS)).not.toBeNull();
+  });
+
+  it('allows two attacks at once, so about twelve cats', () => {
+    const room = finished(MAX_CAT_ATTACKS + 1);
+    for (let i = 1; i <= MAX_CAT_ATTACKS; i += 1) expect(room.submitThrow(`p${i}`, 'cat', 1000)).not.toBeNull();
+    expect(room.submitThrow(`p${MAX_CAT_ATTACKS + 1}`, 'cat', 1001)).toBeNull();
+    expect(room.submitThrow(`p${MAX_CAT_ATTACKS + 1}`, 'cat', 1000 + CAT_ATTACK_MS)).not.toBeNull();
   });
 });
 

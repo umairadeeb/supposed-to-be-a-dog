@@ -7,7 +7,7 @@ A self-hosted drawing party game. Phones are the controllers, and a TV or any ot
 - **You need:** a computer or home server running one Node.js or Docker service. Use HTTPS to keep phone screens awake.
 - **Language:** English interface and built-in prompts; you can add your own prompts
 - **Kid friendly:** every mode can use single easy words
-- **A finale worth staying for:** an animated podium with cartoon faces, fireworks, tomatoes and eggs to throw at it, and birds to ride that leave their mark
+- **A finale worth staying for:** an animated podium with cartoon faces, fireworks, tomatoes and eggs to throw at it, birds to ride that leave their mark, and a pack of cats to set on everyone else
 
 <p align="center"><img src="docs/screenshots/live-draw.gif" alt="Live Draw on the TV: a balloon appears stroke by stroke while players guess" width="640"></p>
 
@@ -33,9 +33,9 @@ Phones draw sideways, with fill and erase buckets and your own colors.
 
 ### The finale
 
-The winner lifts the trophy, second and third place cheer, and everyone else stands beside the podium. Every phone gets buttons for fireworks, tomatoes, eggs, confetti guns and a bird ride (five birds in the sky at most).
+The winner lifts the trophy, second and third place cheer, and everyone else stands beside the podium. Every phone gets buttons for fireworks, tomatoes, eggs, confetti guns and a bird ride (five birds in the sky at most) and a cat attack (six cats, gray and white striped ones included, claw at the other players). The podium stands in front of one of four outdoor photos (Paris, a mountain lake, a beach or a park), picked per game; credits are in `client/src/assets/scenes/CREDITS.md`.
 
-<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the throw and bird buttons" width="200">
+<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, with a bird overhead and cats attacking, in front of an outdoor photo" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the throw and bird buttons" width="200">
 
 ### Live Draw: guess against the clock
 

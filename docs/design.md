@@ -150,7 +150,7 @@ Animate only `transform` and `opacity`. The fake stamp and score arrivals are sh
 | `PlayerList` | Couch-readable roster rows (`.player-row`) |
 | `PlayerAvatar` | Initial disc in the player’s stable accent (`playerAccentSlot`); decorative, names stay text |
 | `AvatarPicker` | Lobby grid of 24 cartoon faces; taken ones are disabled |
-| `Finale` | Large animated podium left with the rest standing calmly at its sides, slim scoreboard right (stacked on upright phones), throw and bird buttons on phones. Replaces the older stepped-plinth podium described above |
+| `Finale` | Large animated podium left with the rest standing calmly at its sides, slim scoreboard right (stacked on upright phones), throw, bird and cat buttons on phones, in front of one of four outdoor CC0 photos picked per game (`Scene`; the same photo on every screen of that game). Replaces the older stepped-plinth podium described above |
 | `SoundBoard` | Floating button for players who are not drawing; one sound at a time, with a banner naming who pressed it |
 | `LookUpHero` | Up-arrow + own avatar for every look-up phone state |
 | `Deadline` | Large countdown on TV (`#deadline-text`). Drawing phones keep a clock; guessing and voting phones do not — the TV holds time. |

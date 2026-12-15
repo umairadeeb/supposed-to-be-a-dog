@@ -27,6 +27,7 @@ From `shared/protocol.ts` (defaults and limits):
 | `DEFAULT_PROMPT_PACK_ID` | `safe-party` | Also `party-chaos`, `words-easy`, `words-medium`, `words-hard`, `words-mixed` |
 | `THROW_COOLDOWN_MS` | 2000 | Per player, per item |
 | `BIRD_RIDE_MS` / `MAX_BIRDS` | 8000 / 5 | One bird per player until it lands plus the cooldown; five in the sky per room |
+| `CAT_ATTACK_MS` / `CAT_COOLDOWN_MS` / `MAX_CAT_ATTACKS` / `CATS_PER_ATTACK` | 4500 / 5000 / 2 / 6 | A cat attack lasts 4.5 s; one per player every 5 s; two at once, so at most 12 cats |
 | `SOUND_GAP_MS` | 1000 | Pause after a sound button before the next one |
 | `ROOM_TTL_MS` | 3 hours | After all participants disconnect |
 | `REACTION_COOLDOWN_MS` | 1500 | Per player |
@@ -81,7 +82,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 | `playSound` | `sound` from `shared/sounds.ts`. One at a time per room; ignored while busy or while the player is drawing; `invalid_sound` for unknown names |
 | `setSoundButtons` | `on`. TV or host phone, lobby only |
 | `setAvatar` | `avatar`; errors `invalid_avatar`, `avatar_taken` |
-| `throwItem` | `item`: `firework`, `tomato`, `egg`, `confetti` or `bird`. Players only; ignored outside `finalScores` and during the cooldown |
+| `throwItem` | `item`: `firework`, `tomato`, `egg`, `confetti`, `bird` or `cat`. Players only; ignored outside `finalScores` and during the cooldown |
 | `setName` | Rename player with a UUID `requestId` (no server phase gate; client exposes rename in lobby). The field is optional only for compatibility with older clients. |
 | `updateRoomSettings` | Display or host phone updates timers/rounds/pack (lobby only; numeric values are server-clamped) |
 | `startGame` | Starts Party, Continues the current mode after Results, or starts a Party replay |
