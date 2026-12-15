@@ -46,7 +46,7 @@ import type {
 } from '../../shared/protocol';
 import { promptPackPrompts, SAFE_PROMPTS } from './prompts';
 import { AVATARS, isAvatarId, type AvatarId } from '../../shared/avatars';
-import { BIRD_RIDE_MS, isThrowItem, MAX_BIRDS, THROW_COOLDOWN_MS, type ThrowItem } from '../../shared/protocol';
+import { BIRD_RIDE_MS, CAT_ATTACK_MS, CAT_COOLDOWN_MS, isThrowItem, MAX_BIRDS, MAX_CAT_ATTACKS, THROW_COOLDOWN_MS, type ThrowItem } from '../../shared/protocol';
 import { SOUND_GAP_MS, soundById } from '../../shared/sounds';
 import { wordsFor } from './words';
 import { PACK_MAX_ENTRIES, PACK_MIN_ENTRIES, cleanPack } from '../../shared/packs';
@@ -408,11 +408,15 @@ export class Room {
     }
     if (this.phase !== 'finalScores' || !player.connected) return null;
     const last = player.lastThrowMs[item];
-    const cooldown = item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : THROW_COOLDOWN_MS;
+    const cooldown = item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : item === 'cat' ? CAT_COOLDOWN_MS : THROW_COOLDOWN_MS;
     if (last !== undefined && nowMs - last < cooldown) return null;
     if (item === 'bird') {
       const flying = [...this.players.values()].filter((p) => nowMs - (p.lastThrowMs.bird ?? -BIRD_RIDE_MS) < BIRD_RIDE_MS);
       if (flying.length >= MAX_BIRDS) return null;
+    }
+    if (item === 'cat') {
+      const attacking = [...this.players.values()].filter((p) => nowMs - (p.lastThrowMs.cat ?? -CAT_ATTACK_MS) < CAT_ATTACK_MS);
+      if (attacking.length >= MAX_CAT_ATTACKS) return null;
     }
     player.lastThrowMs[item] = nowMs;
     return { playerId, name: player.name, item, atMs: nowMs };

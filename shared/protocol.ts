@@ -18,12 +18,17 @@ export type PromptPackId =
   | 'words-mixed';
 
 /** Things anyone can lob at the podium on the final results screen. */
-export const THROW_ITEMS = ['firework', 'tomato', 'egg', 'confetti', 'bird'] as const;
+export const THROW_ITEMS = ['firework', 'tomato', 'egg', 'confetti', 'bird', 'cat'] as const;
 export type ThrowItem = (typeof THROW_ITEMS)[number];
 export const THROW_COOLDOWN_MS = 2000;
 /** A bird ride blocks that player's bird button until it lands, and only so many fit in the sky. */
 export const BIRD_RIDE_MS = 8000;
 export const MAX_BIRDS = 5;
+/** A cat attack lasts this long, blocks the presser's button for the cooldown, and two may overlap (about 12 cats). */
+export const CAT_ATTACK_MS = 4500;
+export const CAT_COOLDOWN_MS = 5000;
+export const MAX_CAT_ATTACKS = 2;
+export const CATS_PER_ATTACK = 6;
 export const PROMPT_PACK_OPTIONS = [
   { id: 'safe-party', label: 'Party Safe' },
   { id: 'party-chaos', label: 'Party Chaos' },

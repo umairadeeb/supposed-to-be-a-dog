@@ -171,7 +171,8 @@ async function finale({ tv, phones }) {
   const volley = () => Promise.all(phones.map((phone, i) => phone.getByRole('button', { name: items[i] }).click()));
   await volley();
   await phones[1].getByRole('button', { name: 'Ride a bird' }).click();
-  await shot(tv, 'tv-final-scores', 'allow', 1400);
+  await phones[2].getByRole('button', { name: 'Unleash the cats' }).click();
+  await shot(tv, 'tv-final-scores', 'allow', 2100);
   await shot(phones[0], 'phone-final-scores', 'allow', 200);
 }
 

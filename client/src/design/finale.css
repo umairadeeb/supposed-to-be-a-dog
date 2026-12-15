@@ -333,6 +333,31 @@
   .bird-poop { display: none; }
 }
 
+/* ---- Cat attack: six cats run in, claw at the others on the stage, run off. Transforms and opacity only. ---- */
+.cat { position: absolute; left: var(--x); top: var(--y); width: clamp(64px, 14cqw, 210px); margin: -14cqw 0 0 -7cqw; animation: cat-attack 4.5s ease-in-out both; }
+.cat-art { display: block; width: 100%; height: auto; overflow: visible; animation: cat-wild 0.26s ease-in-out infinite alternate; }
+.cat-paw { animation: cat-claw 0.18s ease-in-out infinite alternate; }
+.cat-paw-right { animation-delay: 0.09s; }
+.cat::after { content: '💢'; position: absolute; top: -10%; right: -8%; font-size: clamp(14px, 2.6cqw, 40px); opacity: 0; animation: cat-rage 4.5s linear both; animation-delay: inherit; }
+@keyframes cat-attack {
+  0% { transform: translate(var(--sx), 0); }
+  26% { transform: translate(0, 0); }
+  78% { transform: translate(0, 0); }
+  100% { transform: translate(var(--sx), 0); }
+}
+@keyframes cat-wild { from { transform: scaleX(var(--face)) translateY(0) rotate(-6deg); } to { transform: scaleX(var(--face)) translateY(-7%) rotate(6deg); } }
+@keyframes cat-claw { from { transform: rotate(-22deg); } to { transform: rotate(18deg); } }
+@keyframes cat-rage { 0%, 24% { opacity: 0; } 30%, 74% { opacity: 1; } 80%, 100% { opacity: 0; } }
+.contender.is-mauled .character { animation: mauled 0.16s linear 0.9s 16; }
+@keyframes mauled { 0% { transform: translateX(-3%) rotate(-3deg); } 50% { transform: translateX(3%) rotate(3deg); } 100% { transform: translateX(-3%) rotate(-3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cat { animation: none; }
+  .cat::after { display: none; }
+  .cat-art, .cat-paw { animation: none; }
+  .contender.is-mauled .character { animation: none; }
+}
+
 /* Keep names readable in the slim board: trim what surrounds them. */
 .scoreboard li { gap: 6px; }
 .scoreboard-rank { flex-basis: 1.2em; }

@@ -275,7 +275,7 @@ export function playSample(name: string, delaySeconds = 0): (() => void) | null 
   return stop;
 }
 
-export type ThrowSound = 'firework' | 'tomato' | 'egg' | 'confetti' | 'bird';
+export type ThrowSound = 'firework' | 'tomato' | 'egg' | 'confetti' | 'bird' | 'cat';
 
 /** Sample and the moment the thing lands. */
 const THROW_SAMPLES: Record<ThrowSound, [string, number]> = {
@@ -283,7 +283,8 @@ const THROW_SAMPLES: Record<ThrowSound, [string, number]> = {
   tomato: ['splat', 0.55],
   egg: ['egg', 0.55],
   confetti: ['popper', 0],
-  bird: ['whistle', 0]
+  bird: ['whistle', 0],
+  cat: ['hiss', 0]
 };
 
 export function playThrowSound(item: ThrowSound): void {

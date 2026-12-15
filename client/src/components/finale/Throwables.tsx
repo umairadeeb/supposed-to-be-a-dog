@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useGame } from '../../app/GameProvider';
-import { BIRD_RIDE_MS, MAX_BIRDS, THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
+import { BIRD_RIDE_MS, CAT_COOLDOWN_MS, MAX_BIRDS, MAX_CAT_ATTACKS, THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
 import { playSample, playThrowSound, unlockSound } from '../../sound';
 import { BIRD_EFFECT_MS, BirdRide, DROP_TIMES } from './Bird';
+import { CAT_EFFECT_MS, CatAttack, type CatTarget } from './Cat';
 
 const BUTTONS: Record<ThrowItem, { icon: string; label: string }> = {
   firework: { icon: '🎆', label: 'Fireworks' },
   tomato: { icon: '🍅', label: 'Tomatoes' },
   egg: { icon: '🥚', label: 'Eggs' },
   confetti: { icon: '🎉', label: 'Confetti gun' },
-  bird: { icon: '🐦', label: 'Ride a bird' }
+  bird: { icon: '🐦', label: 'Ride a bird' },
+  cat: { icon: '🐱', label: 'Unleash the cats' }
 };
 
 const MAX_EFFECTS = 30;
@@ -31,6 +33,8 @@ export interface Effect {
   y: number;
   /** Launch point along the bottom edge, in percent. */
   from: number;
+  /** Who the cats go for: everyone standing on the stage except the sender. */
+  targets: CatTarget[];
 }
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -94,6 +98,7 @@ function EffectView({ effect }: { effect: Effect }): React.JSX.Element {
           ))}
         </>
       ) : null}
+      {effect.item === 'cat' ? <CatAttack targets={effect.targets} seed={effect.id} /> : null}
       {effect.item === 'bird' ? (
         <BirdRide
           playerId={effect.playerId}
@@ -109,6 +114,24 @@ function EffectView({ effect }: { effect: Effect }): React.JSX.Element {
       )}
     </div>
   );
+}
+
+/** Where each other player stands, read from the stage so the cats go for real people. */
+function catTargets(senderId: string): CatTarget[] {
+  const stage = document.querySelector('.finale-stage');
+  if (!stage) return [];
+  const box = stage.getBoundingClientRect();
+  if (!box.width || !box.height) return [];
+  return [...stage.querySelectorAll<HTMLElement>('.contender[data-player-id]')]
+    .filter((node) => node.dataset.playerId !== senderId && !node.classList.contains('is-away'))
+    .map((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        id: node.dataset.playerId ?? '',
+        x: ((rect.left + rect.width / 2 - box.left) / box.width) * 100,
+        y: ((rect.top + rect.height * 0.55 - box.top) / box.height) * 100
+      };
+    });
 }
 
 /** Everything flying at the podium right now, with its sounds. */
@@ -141,17 +164,19 @@ export function useThrowEffects(): Effect[] {
         name: burst.name,
         x: 12 + Math.random() * 76,
         y: burst.item === 'firework' ? 14 + Math.random() * 28 : 30 + Math.random() * 45,
-        from: 10 + Math.random() * 80
+        from: 10 + Math.random() * 80,
+        targets: bird || burst.item !== 'cat' ? [] : catTargets(burst.playerId)
       };
       setEffects((current) => [...current, effect].slice(-MAX_EFFECTS));
       playThrowSound(burst.item);
+      if (burst.item === 'cat') later(700, () => playSample('catfight'));
       if (bird) {
         DROP_TIMES.forEach((time) => later(time * BIRD_RIDE_MS, () => playSample('fart')));
         later(BIRD_RIDE_MS, () => {
           setEffects((current) => current.map((entry) => (entry.id === id ? { ...entry, flying: false } : entry)));
         });
       }
-      later(bird ? BIRD_EFFECT_MS : EFFECT_MS, () => {
+      later(bird ? BIRD_EFFECT_MS : burst.item === 'cat' ? CAT_EFFECT_MS : EFFECT_MS, () => {
         setEffects((current) => current.filter((entry) => entry.id !== id));
       });
     });
@@ -177,6 +202,7 @@ export function ThrowBar({ effects }: { effects: Effect[] }): React.JSX.Element 
   const flying = effects.filter((effect) => effect.flying);
   // One bird each, five in the sky: the server enforces it, this just greys the button.
   const birdBlocked = flying.length >= MAX_BIRDS || flying.some((effect) => effect.playerId === clientId);
+  const attacks = effects.filter((effect) => effect.item === 'cat').length;
   const [cooling, setCooling] = useState<ReadonlySet<ThrowItem>>(new Set());
   const timers = useRef(new Set<number>());
 
@@ -194,7 +220,7 @@ export function ThrowBar({ effects }: { effects: Effect[] }): React.JSX.Element 
         next.delete(item);
         return next;
       });
-    }, item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : THROW_COOLDOWN_MS);
+    }, item === 'bird' ? BIRD_RIDE_MS + THROW_COOLDOWN_MS : item === 'cat' ? CAT_COOLDOWN_MS : THROW_COOLDOWN_MS);
     timers.current.add(timer);
   };
 
@@ -207,7 +233,7 @@ export function ThrowBar({ effects }: { effects: Effect[] }): React.JSX.Element 
           className={`throw-button${cooling.has(item) ? ' is-cooling' : ''}`}
           aria-label={BUTTONS[item].label}
           title={BUTTONS[item].label}
-          disabled={cooling.has(item) || (item === 'bird' && birdBlocked)}
+          disabled={cooling.has(item) || (item === 'bird' && birdBlocked) || (item === 'cat' && attacks >= MAX_CAT_ATTACKS)}
           onClick={() => launch(item)}
         >
           <span aria-hidden="true">{BUTTONS[item].icon}</span>

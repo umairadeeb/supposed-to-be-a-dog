@@ -32,9 +32,9 @@ export function standingsFor(scores: ScoreEntry[]): Standing[] {
   });
 }
 
-function Contender({ entry, away }: { entry: Standing; away: boolean }): React.JSX.Element {
+function Contender({ entry, away, mauled }: { entry: Standing; away: boolean; mauled: boolean }): React.JSX.Element {
   return (
-    <figure className={away ? 'contender is-away' : 'contender'} data-player-slot={playerAccentSlot(entry.playerId)}>
+    <figure className={`contender${away ? ' is-away' : ''}${mauled ? ' is-mauled' : ''}`} data-player-id={entry.playerId} data-player-slot={playerAccentSlot(entry.playerId)}>
       <Character playerId={entry.playerId} avatar={entry.avatar} mood={entry.mood} />
       <figcaption>{entry.name}</figcaption>
     </figure>
@@ -54,6 +54,7 @@ export function Finale({ scores, headline, children }: {
   const seed = `${snapshot?.roomCode ?? ''}:${snapshot?.turnToken ?? 0}`;
   const effects = useThrowEffects();
   const riding = new Set(effects.filter((effect) => effect.flying).map((effect) => effect.playerId));
+  const mauled = new Set(effects.flatMap((effect) => effect.targets.map((target) => target.id)));
   const playedRef = useRef('');
 
   useEffect(() => {
@@ -78,7 +79,7 @@ export function Finale({ scores, headline, children }: {
     return (
       <div className={`step-column step-${index}${crowded}`} style={{ flexGrow: Math.max(1, members.length) }}>
         <div className="step-members">
-          {members.map((entry) => <Contender key={entry.playerId} entry={entry} away={riding.has(entry.playerId)} />)}
+          {members.map((entry) => <Contender key={entry.playerId} entry={entry} away={riding.has(entry.playerId)} mauled={mauled.has(entry.playerId)} />)}
         </div>
         <div className="step-block" aria-hidden="true">{members.length ? ordinalRank(members[0].rank) : ''}</div>
       </div>
@@ -90,7 +91,7 @@ export function Finale({ scores, headline, children }: {
     const members = rest.filter((_, i) => i % 2 === (side === 'left' ? 0 : 1));
     return (
       <div className={`sideline sideline-${side}${members.length > 4 ? ' is-crowded' : ''}`}>
-        {members.map((entry) => <Contender key={entry.playerId} entry={entry} away={riding.has(entry.playerId)} />)}
+        {members.map((entry) => <Contender key={entry.playerId} entry={entry} away={riding.has(entry.playerId)} mauled={mauled.has(entry.playerId)} />)}
       </div>
     );
   };
