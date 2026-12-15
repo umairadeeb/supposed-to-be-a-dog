@@ -12,6 +12,7 @@ import { PlayerAvatar } from '../../components/ui/PlayerAvatar';
 import { AvatarPicker } from '../../components/ui/AvatarPicker';
 import { AvatarFace } from '../../components/finale/faces';
 import { ModePicker } from '../../components/ui/ModePicker';
+import { SoundButtonsToggle } from '../../components/ui/SoundBoard';
 import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
 import { ShareQr } from '../../components/ui/ShareQr';
@@ -171,6 +172,7 @@ export function PlayerLobby(): React.JSX.Element {
           </details>
         </GlassPanel>
         {isHost ? <ModePicker snapshot={snapshot} send={send} /> : null}
+        {isHost ? <SoundButtonsToggle /> : null}
         {isHost ? <PromptPackPanel snapshot={snapshot} send={send} /> : null}
         {isHost && (snapshot.modeId ?? 'drawful') === 'drawful' ? (
           <RoomSettingsPanel settings={snapshot.settings} onSave={updateSettings} />

@@ -19,13 +19,15 @@ describe('player faces', () => {
 
   it('refuses a taken or unknown face and keeps the choice on reconnect', () => {
     const room = roomWithPlayers();
-    room.setAvatar('p1', 'dog', 2);
-    expectEngineError(() => room.setAvatar('p2', 'dog', 3), 'avatar_taken');
+    // Faces are dealt at random, so pick one nobody was given.
+    const free = AVATARS.find((a) => !faces(room).includes(a.id))!.id;
+    room.setAvatar('p1', free, 2);
+    expectEngineError(() => room.setAvatar('p2', free, 3), 'avatar_taken');
     expectEngineError(() => room.setAvatar('p2', '../etc', 3), 'invalid_avatar');
     expectEngineError(() => room.setAvatar('nobody', AVATARS[1].id, 3), 'not_joined');
     room.markDisconnected('p1', 4);
     room.upsertPlayer('p1', 'Ada', 5);
-    expect(room.snapshot(5).players.find((p) => p.id === 'p1')?.avatar).toBe('dog');
+    expect(room.snapshot(5).players.find((p) => p.id === 'p1')?.avatar).toBe(free);
   });
 });
 

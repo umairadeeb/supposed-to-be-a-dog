@@ -105,7 +105,7 @@ Prompt keys remain used across Play Again so consecutive games do not immediatel
 
 The engine accumulates only per-player award counters from accepted score events: bluff points, correct answers, and correct votes attracted as artist. Final Scores exposes positive leaders, including ties and retired players on the game's scoreboard. Shared fakes count their existing split points. A fresh game clears counters; between-round retries retain them. Awards never add points and Practice earns none.
 
-Display audio uses locally authored Web Audio arrangements and short effects. Browser-local `supposed-dog-audio` stores off/effects/full; the old sound preference maps to effects. Phones never play music. Audio starts after a gesture, stops on mute/disconnect/hidden tabs, and resumes the current scene without queuing old effects. It has no game authority or network dependency.
+Audio is Web Audio plus short CC0 recordings in `client/src/assets/sfx/` (see `CREDITS.md` there). `supposed-dog-audio` stores off/effects/full; the default is full, and a browser stays silent until the first tap. Effects play on the TV and every phone. Background music plays on the TV, or on the host phone when no screen is attached. A heartbeat runs through the last 20 seconds of drawing and guessing on the TV and on phones that still have to act (`client/src/heartbeat.ts`).
 
 **Finale.** All three modes end on `client/src/components/finale/`: podium and characters (inline SVG, CSS animation), scoreboard, one of four drawn backdrops picked from the room code and turn token, and throw effects. The crowd recording and fanfare play on the shared screen, or on the host phone when no screen is attached. Throws are cosmetic: the server only checks phase, item and cooldown.
 

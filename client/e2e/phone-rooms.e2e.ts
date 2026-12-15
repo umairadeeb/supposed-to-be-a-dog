@@ -45,7 +45,8 @@ test('three phones play Draw Chain with no TV: create, play, reveal', async ({ b
     }
     // Everyone votes for a favourite chain (never their own); that ends the game and scores it.
     for (const page of phones) {
-      await page.locator('.chain-vote-list button:not([disabled])').first().click();
+      await page.locator('.story-card', { hasNotText: "Yours" }).first().click();
+      await page.getByRole('button', { name: 'Vote for this story' }).click();
     }
     await expect(host.getByText('That was the chain.')).toBeVisible();
     await expect(host.locator('.scoreboard-score').first()).toContainText('300');

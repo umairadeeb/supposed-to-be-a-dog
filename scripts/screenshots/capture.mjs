@@ -170,6 +170,7 @@ async function finale({ tv, phones }) {
   const items = ['Tomatoes', 'Eggs', 'Confetti gun', 'Fireworks'];
   const volley = () => Promise.all(phones.map((phone, i) => phone.getByRole('button', { name: items[i] }).click()));
   await volley();
+  await phones[1].getByRole('button', { name: 'Ride a bird' }).click();
   await shot(tv, 'tv-final-scores', 'allow', 1400);
   await shot(phones[0], 'phone-final-scores', 'allow', 200);
 }
@@ -209,6 +210,9 @@ async function liveDraw() {
     }
   });
   await shot(guessers[0], 'phone-guessing');
+  await guessers[0].getByRole('button', { name: 'Play a sound' }).click();
+  await shot(guessers[0], 'phone-sounds');
+  await guessers[0].getByRole('button', { name: 'Close sounds' }).click();
   await guessers[0].getByLabel('Your guess').fill(word);
   await guessers[0].getByRole('button', { name: 'Guess' }).click();
   await snap();
@@ -245,6 +249,18 @@ async function drawChain() {
     await sleep(500);
   }
   await shot(game.tv, 'tv-draw-chain');
+  // On to the vote.
+  for (let i = 0; i < 9; i += 1) {
+    const next = game.phones[0].getByRole('button', { name: /^(Next|Finish)$/ });
+    if (!(await next.count())) break;
+    await next.click();
+    await sleep(300);
+  }
+  await game.phones[1].locator('.story-card').first().waitFor();
+  await shot(game.tv, 'tv-chain-vote');
+  await game.phones[1].locator('.story-card').first().click();
+  await game.phones[1].locator('.story-open').waitFor();
+  await shot(game.phones[1], 'phone-chain-story');
   await close(game);
 }
 

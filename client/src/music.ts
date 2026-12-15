@@ -1,15 +1,17 @@
 import type { GamePhase } from './protocol';
 
-export type MusicScene = 'play' | 'suspense' | null;
+export type MusicScene = 'play' | 'suspense' | 'finale' | null;
 export function musicSceneForPhase(phase: GamePhase | null): MusicScene {
   if (phase === 'lobby' || phase === 'drawing') return 'play';
   if (phase === 'guessing' || phase === 'voting') return 'suspense';
+  if (phase === 'finalScores') return 'finale';
   return null;
 }
 
 // Original eight-bar arrangements: sparse plucks, warm bass, and room for talking.
 const CHORDS = [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 57, 62]];
 const PLAY = [76, 0, 79, 74, 0, 71, 74, 0, 72, 0, 76, 0, 79, 76, 0, 71];
+const PARTY = [72, 76, 79, 84, 83, 79, 76, 79, 74, 77, 81, 86, 84, 81, 79, 0];
 const SUSPENSE = [69, 0, 72, 0, 71, 0, 64, 0, 69, 0, 76, 72, 0, 71, 0, 64];
 
 export class PartyMusic {
@@ -78,7 +80,7 @@ export class PartyMusic {
 
   private schedule(): void {
     if (!this.scene || this.context.state !== 'running') return;
-    const stepSeconds = this.scene === 'play' ? 60 / 96 / 2 : 60 / 112 / 2;
+    const stepSeconds = 60 / { play: 96, suspense: 112, finale: 138 }[this.scene] / 2;
     if (this.nextAt < this.context.currentTime) {
       this.step += Math.ceil((this.context.currentTime - this.nextAt) / stepSeconds);
       this.nextAt = this.context.currentTime + 0.05;
@@ -86,10 +88,14 @@ export class PartyMusic {
     try {
       while (this.nextAt < this.context.currentTime + 0.25) {
         const chord = CHORDS[Math.floor(this.step / 16) % CHORDS.length]!;
-        const melody = this.scene === 'play' ? PLAY : SUSPENSE;
+        const melody = { play: PLAY, suspense: SUSPENSE, finale: PARTY }[this.scene];
         const pitch = melody[this.step % melody.length]!;
         if (pitch) this.note(pitch, this.nextAt, 0.32, 0.018, 'sine');
         if (this.step % 4 === 0) this.note(this.scene === 'play' ? chord[0]! : 45, this.nextAt, 0.65, 0.025, 'triangle');
+        if (this.scene === 'finale') {
+          // Oom-pah bass under the fanfare tune.
+          this.note(this.step % 2 === 0 ? chord[0]! : chord[2]!, this.nextAt, 0.18, 0.02, 'square');
+        }
         if (this.scene === 'play' && this.step % 16 === 0) {
           for (const tone of chord.slice(1)) this.note(tone, this.nextAt, 1.8, 0.008, 'sine');
         }

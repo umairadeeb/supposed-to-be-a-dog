@@ -255,6 +255,10 @@ export class SkribblGame implements ModeGame {
     return guessers.length > 0 && guessers.every((id) => turn.correct.includes(id));
   }
 
+  isDrawing(playerId: string): boolean {
+    return this.turn?.artistId === playerId && (this.turn.stage === 'choose' || this.turn.stage === 'draw');
+  }
+
   private artistGone(turn: Turn, nowMs: number): boolean {
     const gone = !this.host.player(turn.artistId)?.connected;
     if (!gone) {

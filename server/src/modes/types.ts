@@ -24,6 +24,8 @@ export interface ModeGame {
   readonly finished: boolean;
   readonly round: number;
   readonly totalRounds: number;
+  /** True while this player has a canvas in front of them; they get no sound buttons. */
+  isDrawing?(playerId: string): boolean;
   /** Ids of everyone playing (not just watching) in this game. */
   participants(): string[];
   start(nowMs: number): void;

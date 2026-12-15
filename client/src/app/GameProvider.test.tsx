@@ -52,6 +52,9 @@ vi.mock('../sound', () => ({
   stopSound: harness.stopSound,
   unlockSound: vi.fn(),
   setSoundScope: vi.fn(),
+  setMusicHost: vi.fn(),
+  playHeartbeat: vi.fn(),
+  playSample: vi.fn(() => null),
   soundEnabled: () => true
 }));
 

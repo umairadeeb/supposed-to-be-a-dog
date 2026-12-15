@@ -18,9 +18,12 @@ export type PromptPackId =
   | 'words-mixed';
 
 /** Things anyone can lob at the podium on the final results screen. */
-export const THROW_ITEMS = ['firework', 'tomato', 'egg', 'confetti'] as const;
+export const THROW_ITEMS = ['firework', 'tomato', 'egg', 'confetti', 'bird'] as const;
 export type ThrowItem = (typeof THROW_ITEMS)[number];
 export const THROW_COOLDOWN_MS = 2000;
+/** A bird ride blocks that player's bird button until it lands, and only so many fit in the sky. */
+export const BIRD_RIDE_MS = 8000;
+export const MAX_BIRDS = 5;
 export const PROMPT_PACK_OPTIONS = [
   { id: 'safe-party', label: 'Party Safe' },
   { id: 'party-chaos', label: 'Party Chaos' },
@@ -187,6 +190,10 @@ export interface RoomSnapshot {
   modeSettings?: Record<string, ModeSettings>;
   /** A shared screen is attached right now (it plays the finale sounds). */
   screenAttached?: boolean;
+  /** Host setting: players who are not drawing get sound buttons. */
+  soundButtons?: boolean;
+  /** Per-recipient: this player may press a sound button right now. */
+  canPlaySounds?: boolean;
   /** Creator chose to run with a shared screen (hint only; any display may attach by code). */
   hostScreen?: boolean;
   /** Where prompts come from: the built-in pack, the host's custom pack, or a server pack. */
@@ -210,6 +217,8 @@ export type ClientMessage =
   | { type: 'joinRoom'; roomCode: string; name: string; avatar?: string }
   | { type: 'setAvatar'; avatar: string }
   | { type: 'throwItem'; item: ThrowItem }
+  | { type: 'playSound'; sound: string }
+  | { type: 'setSoundButtons'; on: boolean }
   | { type: 'setName'; name: string; requestId: string }
   | { type: 'updateRoomSettings'; settings: RoomSettings }
   | { type: 'startGame' }
@@ -242,6 +251,7 @@ export type ServerMessage =
   | { type: 'finalScores'; scores: ScoreEntry[] }
   | { type: 'reactionBurst'; playerId: string; name: string; emoji: ReactionEmoji; atMs: number }
   | { type: 'throwBurst'; playerId: string; name: string; item: ThrowItem; atMs: number }
+  | { type: 'soundPlayed'; playerId: string; name: string; sound: string; atMs: number }
   | { type: 'pong'; nowMs: number }
   /** Live data from the running mode (for example drawing strokes), not part of any snapshot. */
   | { type: 'modeStream'; data: unknown }
@@ -288,6 +298,10 @@ export function isServerMessage(value: unknown): value is ServerMessage {
     case 'throwBurst': {
       const burst = value as { playerId?: unknown; name?: unknown; item?: unknown };
       return typeof burst.playerId === 'string' && typeof burst.name === 'string' && isThrowItem(burst.item);
+    }
+    case 'soundPlayed': {
+      const played = value as { playerId?: unknown; name?: unknown; sound?: unknown };
+      return typeof played.playerId === 'string' && typeof played.name === 'string' && typeof played.sound === 'string';
     }
     case 'pong':
       return isFiniteNumber((value as { nowMs?: unknown }).nowMs);

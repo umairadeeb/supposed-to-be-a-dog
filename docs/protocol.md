@@ -26,6 +26,8 @@ From `shared/protocol.ts` (defaults and limits):
 | `DEADLINE_EXTENSION_SECONDS` | 30 | Once per active timed turn |
 | `DEFAULT_PROMPT_PACK_ID` | `safe-party` | Also `party-chaos`, `words-easy`, `words-medium`, `words-hard`, `words-mixed` |
 | `THROW_COOLDOWN_MS` | 2000 | Per player, per item |
+| `BIRD_RIDE_MS` / `MAX_BIRDS` | 8000 / 5 | One bird per player until it lands plus the cooldown; five in the sky per room |
+| `SOUND_GAP_MS` | 1000 | Pause after a sound button before the next one |
 | `ROOM_TTL_MS` | 3 hours | After all participants disconnect |
 | `REACTION_COOLDOWN_MS` | 1500 | Per player |
 | `ALLOWED_REACTIONS` | 😂 😱 🔥 👏 | Server-enforced allowlist |
@@ -64,7 +66,8 @@ Important fields:
 - `gameAwards` — Final Scores-only array of `{kind, value, winners: [{playerId, name}]}`. Kinds are `masterBluffer`, `truthDetective`, and `picturePerfect`. Positive maxima win; ties share the award. Practice and other phases send an empty array.
 - `players[].spectator` — mid-game watchers until promoted
 - `players[].avatar`, `finalScores[].avatar` — preset face id from `shared/avatars.ts`; unique among the room's players. The server assigns a free one on join, keeping the client's preference if possible
-- `screenAttached` — a display is connected; phones then leave finale sounds to it
+- `screenAttached` — a display is connected; a phone plays background music only when there is none and it is the host
+- `soundButtons` — host setting; `canPlaySounds` — per recipient, true while that player may press a sound button
 - `players[].isHost` — derived badge for the room host phone (the first host keeps the seat and regains it on reconnect; while they are away, earliest joined connected non-spectator, else earliest joined connected)
 
 Voting snapshots remain redacted: `isCorrect` is false for every public option, and fake authorship is hidden from other players and the display. A duplicate fake is sent as one option; each coauthor's own personalized snapshot marks that option as theirs so the controller can disable it, while the server independently rejects every coauthor's vote for it. A truth-matching guess never appears as a fake option.
@@ -75,8 +78,10 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 |------|---------|
 | `createRoom` | Display creates a room, or a phone creates one with optional `name` and `hostScreen`; the phone becomes host and the reply carries an empty `hostToken` |
 | `joinRoom` | Player joins with `roomCode` + `name` and an optional preferred `avatar` |
+| `playSound` | `sound` from `shared/sounds.ts`. One at a time per room; ignored while busy or while the player is drawing; `invalid_sound` for unknown names |
+| `setSoundButtons` | `on`. TV or host phone, lobby only |
 | `setAvatar` | `avatar`; errors `invalid_avatar`, `avatar_taken` |
-| `throwItem` | `item`: `firework`, `tomato`, `egg` or `confetti`. Players only; ignored outside `finalScores` and during the cooldown |
+| `throwItem` | `item`: `firework`, `tomato`, `egg`, `confetti` or `bird`. Players only; ignored outside `finalScores` and during the cooldown |
 | `setName` | Rename player with a UUID `requestId` (no server phase gate; client exposes rename in lobby). The field is optional only for compatibility with older clients. |
 | `updateRoomSettings` | Display or host phone updates timers/rounds/pack (lobby only; numeric values are server-clamped) |
 | `startGame` | Starts Party, Continues the current mode after Results, or starts a Party replay |
@@ -105,6 +110,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 | `roundResult` | Scores and breakdown |
 | `finalScores` | End-of-game podium data |
 | `reactionBurst` | Ephemeral reaction |
+| `soundPlayed` | `playerId`, `name`, `sound`, `atMs`; broadcast to the room |
 | `throwBurst` | `playerId`, `name`, `item`, `atMs`; broadcast to the room for the finale animation |
 | `pong` | Heartbeat reply; the client samples `nowMs` alongside snapshot `serverNowMs` and keeps the least-delayed/max offset estimate for countdowns |
 | `error` | `code` + `message` |
@@ -144,6 +150,9 @@ Error codes: `invalid_mode`, `too_many_players`, `game_failed` (mode crashed; ro
 | `revealBack`, `revealSkip` | none | host, during the reveal |
 
 Continuing the reveal uses `startGame`. `modeView` is `{ stage: 'step', ... }` while playing (only the viewer's previous item) and `{ stage: 'reveal', items, ... }` afterwards.
+
+
+Voting: the view lists one card per story (`first`, `last`) and `waiting` names, with no drawings. A client sends `sync` to get `voteThumbs` (a rough first drawing per story), or `sync` with `story` to get `voteStory` (every item of one story). The answer is a `modeStream` sent to that client only.
 
 ### Live Draw mode actions (`modeAction`) and `modeStream`
 

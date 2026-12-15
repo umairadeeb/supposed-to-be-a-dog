@@ -7,7 +7,7 @@ A self-hosted drawing party game. Phones are the controllers, and a TV or any ot
 - **You need:** a computer or home server running one Node.js or Docker service. Use HTTPS to keep phone screens awake.
 - **Language:** English interface and built-in prompts; you can add your own prompts
 - **Kid friendly:** every mode can use single easy words
-- **A finale worth staying for:** an animated podium with cartoon faces, and fireworks, tomatoes and eggs to throw at it
+- **A finale worth staying for:** an animated podium with cartoon faces, fireworks, tomatoes and eggs to throw at it, and birds to ride that leave their mark
 
 <p align="center"><img src="docs/screenshots/live-draw.gif" alt="Live Draw on the TV: a balloon appears stroke by stroke while players guess" width="640"></p>
 
@@ -33,17 +33,21 @@ Phones draw sideways, with fill and erase buckets and your own colors.
 
 ### The finale
 
-The winner lifts the trophy, second and third place cheer, and everyone else cries or fumes. Every phone gets buttons for fireworks, tomatoes, eggs and confetti guns.
+The winner lifts the trophy, second and third place cheer, and everyone else stands beside the podium. Every phone gets buttons for fireworks, tomatoes, eggs, confetti guns and a bird ride (five birds in the sky at most).
 
-<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the four throw buttons" width="200">
+<img src="docs/screenshots/tv-final-scores.png" alt="TV finale: cartoon players on a podium beside a large scoreboard, being pelted with eggs and tomatoes" width="640"> <img src="docs/screenshots/phone-final-scores.png" alt="Phone finale with the throw and bird buttons" width="200">
 
 ### Live Draw: guess against the clock
 
-<img src="docs/screenshots/tv-live-draw.png" alt="The TV showing the live drawing and the guesses" width="640"> <img src="docs/screenshots/phone-guessing.png" alt="Phone guessing screen" width="200">
+<img src="docs/screenshots/tv-live-draw.png" alt="The TV showing the live drawing and the guesses" width="640"> <img src="docs/screenshots/phone-guessing.png" alt="Phone guessing screen" width="200"> <img src="docs/screenshots/phone-sounds.png" alt="Sound buttons for players who are not drawing" width="200">
 
 ### Draw Chain: see how it went wrong
 
 <img src="docs/screenshots/tv-draw-chain.png" alt="A chain: a boat, its drawing, and what the next player thought it was" width="640">
+
+Then vote for the story that got the most mixed up: tap one to see it, then vote.
+
+<img src="docs/screenshots/tv-chain-vote.png" alt="Three story cards on the TV with thumbnails" width="640"> <img src="docs/screenshots/phone-chain-story.png" alt="A whole story opened on a phone with a vote button" width="200">
 
 ## Playing with or without a shared screen
 
@@ -55,6 +59,8 @@ The winner lifts the trophy, second and third place cheer, and everyone else cri
 - **Fake It** (default): draw a prompt, write fake answers, vote for the truth.
 - **Live Draw**: one player draws live, everyone else types guesses against the clock. Faster guesses score more.
 - **Draw Chain**: write a word, pass it on to be drawn, pass the drawing on to be described, and so on. At the end the host steps through each chain. Choose the *Whispers* style for long sentences.
+
+**Heckling:** players who are not drawing get a 📢 button with drumrolls, a sad trombone and more, one sound at a time. The host can switch it off in the lobby.
 
 **Easier words for children:** Fake It has word packs under **Prompt pack**, Live Draw has a **Words** setting, and Draw Chain has **Suggested words**. Each offers easy, medium, hard and mixed.
 
@@ -144,7 +150,7 @@ GitHub Actions runs server and client typecheck, Vitest, client build, and Playw
 
 ## Sounds
 
-The crowd in the finale mixes two CC0 recordings from Freesound: [Loud Applause and Cheering](https://freesound.org/s/480691/) by craigsmith and [Cheering, Whistling](https://freesound.org/s/764164/) by ShangusBurger. All other sounds are generated in the browser.
+The crowd in the finale mixes two CC0 recordings from Freesound: [Loud Applause and Cheering](https://freesound.org/s/480691/) by craigsmith and [Cheering, Whistling](https://freesound.org/s/764164/) by ShangusBurger. The effects (farts, trombone, drumroll and so on) are CC0 recordings listed in [client/src/assets/sfx/CREDITS.md](client/src/assets/sfx/CREDITS.md). Music and the heartbeat are generated in the browser.
 
 ## License
 
