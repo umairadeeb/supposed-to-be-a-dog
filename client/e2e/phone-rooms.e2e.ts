@@ -103,6 +103,33 @@ test('Live Draw streams the stroke to guessers and scores a correct guess', asyn
       )
       .toBe(true);
 
+    // Wrong guesses show below the canvas upright, and right of it sideways and on the TV.
+    const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    contexts.push(tvContext);
+    const tv = await tvContext.newPage();
+    await tv.goto(appUrl(`/tv/${roomCode}`));
+    const wrongGuess = 'averyveryverylongwrongguesswithoutspaces';
+    await guessers[1].getByLabel('Your guess').fill(wrongGuess);
+    await guessers[1].getByRole('button', { name: 'Guess' }).click();
+    const feedSide = async (page: Page): Promise<string> => {
+      await expect(page.locator('.skribbl-feed')).toContainText(wrongGuess);
+      const canvas = (await page.locator('canvas.reveal-canvas').boundingBox())!;
+      const feed = (await page.locator('.skribbl-feed').boundingBox())!;
+      const pageFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      if (!pageFits) return 'overflow';
+      if (feed.y >= canvas.y + canvas.height) return 'below';
+      const besideCanvas = feed.x >= canvas.x + canvas.width && feed.y + feed.height <= canvas.y + canvas.height + 1;
+      return besideCanvas ? 'right' : 'overlap';
+    };
+    expect(await feedSide(guessers[0])).toBe('below');
+    await guessers[0].setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => feedSide(guessers[0])).toBe('right');
+    await guessers[0].screenshot({ path: 'test-results/live-draw-sideways.png', fullPage: true });
+    await guessers[0].setViewportSize({ width: 390, height: 844 });
+    await guessers[0].screenshot({ path: 'test-results/live-draw-upright.png', fullPage: true });
+    expect(await feedSide(tv)).toBe('right');
+    await tv.screenshot({ path: 'test-results/live-draw-tv.png', fullPage: true });
+
     for (const guesser of guessers) {
       await guesser.getByLabel('Your guess').fill(word);
       await guesser.getByRole('button', { name: 'Guess' }).click();
