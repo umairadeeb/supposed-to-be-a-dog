@@ -226,6 +226,38 @@ textarea {
   font-weight: 600;
 }
 
+.skribbl-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.skribbl-play > .skribbl-feed {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Sideways and on the TV, guesses sit right of the live canvas, as tall as it is, newest at the bottom. */
+@media (orientation: landscape) {
+  .skribbl-play {
+    grid-template-columns: minmax(0, 1fr) clamp(130px, 28%, 420px);
+  }
+
+  .skribbl-play > * {
+    grid-column: 1;
+  }
+
+  .skribbl-play > .skribbl-feed {
+    grid-area: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    /* The canvas sets the height; a long list is cut off at the top instead of stretching it. */
+    contain: size;
+    overflow: hidden;
+  }
+}
+
 .chain-controls {
   display: flex;
   flex-wrap: wrap;

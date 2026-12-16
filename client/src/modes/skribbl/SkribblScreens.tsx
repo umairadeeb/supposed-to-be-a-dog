@@ -222,34 +222,36 @@ function Guesser({ view }: { view: SkribblView }): React.JSX.Element {
         <Deadline />
       </div>
       <p className="muted">{view.artistName} is drawing</p>
-      <LiveCanvas view={view} />
-      {correct ? (
-        <p role="status">You got it! Keep quiet about the word.</p>
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!text.trim()) return;
-            send({ type: 'modeAction', action: 'guess', payload: { text } });
-            setText('');
-          }}
-        >
-          <input
-            className="text-input"
-            value={text}
-            maxLength={40}
-            placeholder="Your guess"
-            aria-label="Your guess"
-            onChange={(event) => setText(event.target.value)}
-            autoComplete="off"
-          />
-          <Button type="submit" wide icon={Send} disabled={!text.trim()}>
-            Guess
-          </Button>
-          {view.feedback === 'close' ? <p role="status">So close!</p> : null}
-        </form>
-      )}
-      <Feed view={view} />
+      <div className="skribbl-play">
+        <LiveCanvas view={view} />
+        {correct ? (
+          <p role="status">You got it! Keep quiet about the word.</p>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!text.trim()) return;
+              send({ type: 'modeAction', action: 'guess', payload: { text } });
+              setText('');
+            }}
+          >
+            <input
+              className="text-input"
+              value={text}
+              maxLength={40}
+              placeholder="Your guess"
+              aria-label="Your guess"
+              onChange={(event) => setText(event.target.value)}
+              autoComplete="off"
+            />
+            <Button type="submit" wide icon={Send} disabled={!text.trim()}>
+              Guess
+            </Button>
+            {view.feedback === 'close' ? <p role="status">So close!</p> : null}
+          </form>
+        )}
+        <Feed view={view} />
+      </div>
     </GlassPanel>
   );
 }
@@ -333,8 +335,10 @@ export function SkribblDisplay(): React.JSX.Element {
             <Deadline />
           </div>
           <p className="muted">{view.artistName} is drawing</p>
-          <LiveCanvas view={view} />
-          <Feed view={view} />
+          <div className="skribbl-play">
+            <LiveCanvas view={view} />
+            <Feed view={view} />
+          </div>
         </GlassPanel>
       )}
     </Shell>
