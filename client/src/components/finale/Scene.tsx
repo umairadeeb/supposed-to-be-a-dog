@@ -29,15 +29,19 @@ export function sceneIndex(seed: string): number {
   return ((hash ^ (hash >>> 15)) >>> 0) % SCENES.length;
 }
 
-export function Scene({ seed }: { seed: string }): React.JSX.Element {
+export function Scene({ seed, ground: hasGround = true }: { seed: string; ground?: boolean }): React.JSX.Element {
   const index = sceneIndex(seed);
   const { name, url, ground, edge } = SCENES[index];
   return (
     <svg className="finale-scene" data-scene={name} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <image href={url} x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice" />
       <rect width="1600" height="900" fill="#1b0d38" opacity="0.18" />
-      <rect y="690" width="1600" height="210" fill={ground} opacity="0.92" />
-      <rect y="690" width="1600" height="10" fill={edge} opacity="0.9" />
+      {hasGround ? (
+        <>
+          <rect y="690" width="1600" height="210" fill={ground} opacity="0.92" />
+          <rect y="690" width="1600" height="10" fill={edge} opacity="0.9" />
+        </>
+      ) : null}
     </svg>
   );
 }

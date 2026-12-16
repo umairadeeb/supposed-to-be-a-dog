@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useGame } from '../../app/GameProvider';
 import crowdUrl from '../../assets/crowd.mp3';
 import { competitionRank, ordinalRank, podiumTitles } from '../../polish';
@@ -10,6 +10,9 @@ import { Character, type Mood } from './Character';
 import { AvatarFace } from './faces';
 import { Scene } from './Scene';
 import { ThrowBar, ThrowLayer, useThrowEffects } from './Throwables';
+import { StageBoundary, use3D } from './use3D';
+
+const Stage3D = lazy(() => import('../finale3d/Stage3D'));
 
 export interface Standing extends ScoreEntry {
   rank: number;
@@ -53,6 +56,7 @@ export function Finale({ scores, headline, children }: {
   const titles = new Map(podiumTitles(scores).map((entry) => [entry.playerId, entry.title]));
   const seed = `${snapshot?.roomCode ?? ''}:${snapshot?.turnToken ?? 0}`;
   const effects = useThrowEffects();
+  const { wanted, ready, ...stage } = use3D(role === 'display');
   const riding = new Set(effects.filter((effect) => effect.flying).map((effect) => effect.playerId));
   const mauled = new Set(effects.flatMap((effect) => effect.targets.map((target) => target.id)));
   const playedRef = useRef('');
@@ -100,17 +104,28 @@ export function Finale({ scores, headline, children }: {
     <div className="finale">
       <div className="finale-show">
         <div className={`finale-stage${rest.length ? ' has-sides' : ''}${standings.length > 8 ? ' is-packed' : ''}`} aria-hidden="true">
-          <Scene seed={seed} />
-          <div className="stage-ground">
-            {rest.length ? sideline('left') : null}
-            <div className="podium-row">
-              {step(1)}
-              {step(0)}
-              {step(2)}
-            </div>
-            {rest.length ? sideline('right') : null}
-          </div>
-          <ThrowLayer effects={effects} />
+          <Scene seed={seed} ground={!ready} />
+          {ready ? null : (
+            <>
+              <div className="stage-ground">
+                {rest.length ? sideline('left') : null}
+                <div className="podium-row">
+                  {step(1)}
+                  {step(0)}
+                  {step(2)}
+                </div>
+                {rest.length ? sideline('right') : null}
+              </div>
+              <ThrowLayer effects={effects} />
+            </>
+          )}
+          {wanted ? (
+            <StageBoundary onFail={stage.onFail}>
+              <Suspense fallback={null}>
+                <Stage3D standings={standings} effects={effects} seed={seed} {...stage} />
+              </Suspense>
+            </StageBoundary>
+          ) : null}
         </div>
         {role === 'player' ? <ThrowBar effects={effects} /> : null}
         {!soundOn ? (

@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PLAYERS } from '../../../../shared/constants';
 import { PartBuilder } from './build';
 import { CAST, type CastMember } from './cast';
+import { characterId } from './Figure';
 
 const cast: Array<[string, CastMember]> = Object.entries(CAST);
 
 describe('3D cast', () => {
-  it('has a different character for everyone in a full room', () => {
-    expect(cast).toHaveLength(24);
-    expect(cast.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
-    expect(new Set(cast.map(([, member]) => member.name)).size).toBe(cast.length);
+  // That every avatar has a character is checked by the type of CAST.
+  it('shows the nervous dog for a missing or unknown avatar', () => {
+    expect([undefined, '', 'potato', 'toString', 'poet'].map(characterId)).toEqual(['nervousdog', 'nervousdog', 'nervousdog', 'nervousdog', 'poet']);
   });
 
   it.each(cast)('builds a head for %s without broken points', (_, member) => {

@@ -18,9 +18,13 @@ if (!root) {
 }
 
 const reactRoot = createRoot(root);
-if (new URLSearchParams(window.location.search).has('finale3d')) {
+const finale3d = new URLSearchParams(window.location.search).get('finale3d');
+if (finale3d === 'faces') {
+  // Pictures of the 3D heads for scripts/faces/render.mjs.
+  void import('./components/finale3d/faces').then(({ showFaces }) => showFaces(root));
+} else if (finale3d !== null) {
   // Device speed test for the 3D finale; loaded on demand so the game does not download it.
-  void import('./components/finale3d/Prototype').then(({ Prototype }) => reactRoot.render(<Prototype />));
+  void import('./components/finale3d/SpeedTest').then(({ SpeedTest }) => reactRoot.render(<SpeedTest />));
 } else {
   // Avoid StrictMode double-mount for WebSocket room creation.
   reactRoot.render(<App />);

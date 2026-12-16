@@ -24,6 +24,8 @@ client/src/
   app/GameProvider.tsx     # WebSocket + room state (server-authoritative)
   design/                  # Tokens + base + layout + motion + drawing styles
   components/ui/           # Glass primitives + results/scores/progress
+  components/finale/       # Final results: scoreboard, flat podium, throws, choice of stage
+  components/finale3d/     # 3D podium, loaded on demand (High, Medium, Low quality)
   hooks/useRevealStage.ts  # Results reveal staging timing + React hook
   hooks/useKeyboardInset.ts # Phone keyboard inset so join/title stay on-screen
   spectator.ts             # Active/playing/spectator roster helpers

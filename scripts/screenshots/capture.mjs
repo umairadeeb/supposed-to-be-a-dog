@@ -23,7 +23,7 @@ const server = spawn('node', ['server/dist/server.mjs'], {
   env: { ...process.env, SUPPOSED_DOG_BIND: `127.0.0.1:${PORT}`, SUPPOSED_DOG_STATIC_DIR: 'client/dist' },
   stdio: 'ignore',
 });
-const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP party.example 127.0.0.1`] });
+const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP party.example 127.0.0.1', '--enable-unsafe-swiftshader', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : [])] });
 const frames = mkdtempSync(join(tmpdir(), 'dog-gif-'));
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -38,7 +38,11 @@ const shot = async (page, name, animations = 'disabled', wait = 700) => {
 
 async function open(viewport, path, mobile) {
   const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile });
-  await context.addInitScript(() => sessionStorage.setItem('supposed-dog-no-fullscreen', '1'));
+  await context.addInitScript(() => {
+    sessionStorage.setItem('supposed-dog-no-fullscreen', '1');
+    // Always the 3D finale, even on a slow computer.
+    sessionStorage.setItem('supposed-dog-stage', '3d');
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   await page.goto(BASE + path);

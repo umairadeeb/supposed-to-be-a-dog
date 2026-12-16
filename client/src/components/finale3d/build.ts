@@ -81,7 +81,7 @@ export class PartBuilder {
   }
 }
 
-const bands = new THREE.DataTexture(new Uint8Array([150, 210, 255]), 3, 1, THREE.RedFormat);
+export const bands = new THREE.DataTexture(new Uint8Array([150, 210, 255]), 3, 1, THREE.RedFormat);
 bands.minFilter = bands.magFilter = THREE.NearestFilter;
 bands.needsUpdate = true;
 
@@ -93,3 +93,28 @@ export const outlineMaterial = new THREE.MeshBasicMaterial({ color: INK, side: T
 outlineMaterial.onBeforeCompile = (shader) => {
   shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.035;');
 };
+
+const parts = new Map<string, Part>();
+
+/** Builds a part once and shares it between characters and games. */
+export function sharedPart(key: string, draw: (b: PartBuilder) => void): Part {
+  let part = parts.get(key);
+  if (!part) {
+    const builder = new PartBuilder();
+    draw(builder);
+    part = builder.build();
+    parts.set(key, part);
+  }
+  return part;
+}
+
+/** Frees the graphics memory of everything shared. The shapes stay in memory and upload again when next drawn. */
+export function releaseShared(): void {
+  for (const { body, outline } of parts.values()) {
+    body.dispose();
+    outline?.dispose();
+  }
+  toonMaterial.dispose();
+  outlineMaterial.dispose();
+  bands.dispose();
+}

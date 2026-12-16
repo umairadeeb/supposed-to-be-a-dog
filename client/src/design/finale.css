@@ -368,3 +368,24 @@
 .scoreboard ol.is-long li { gap: 4px; padding: 2px 5px; font-size: clamp(13px, 1.05vw, 26px); }
 .scoreboard ol.is-long .scoreboard-face { width: 1.2em; height: 1.2em; }
 .scoreboard ol.is-long small { display: none; }
+
+/* iPadOS 15 has no container units: close sizes from the screen height, so the flat stage is still usable there. */
+@supports not (height: 1cqh) {
+  .step-0 .step-block { height: 13vh; }
+  .step-1 .step-block { height: 8vh; }
+  .step-2 .step-block { height: 5vh; }
+  .character { height: 30vh; }
+  .step-1 .character, .step-2 .character { height: 25vh; }
+  .has-sides .character { height: 27vh; }
+  .has-sides .step-1 .character, .has-sides .step-2 .character { height: 23vh; }
+  .finale-stage .sideline .character { height: 13vh; }
+  .finale-stage .sideline.is-crowded .character { height: 9vh; }
+  .is-packed .character { height: 20vh; }
+  .is-packed .step-1 .character, .is-packed .step-2 .character { height: 17vh; }
+  .finale-stage .step-column.is-crowded .character { height: 9vh; }
+  .fx-shot, .fx-barrel { font-size: 40px; }
+  .fx-splat { width: 110px; }
+  .fx-bit, .bird-poop { width: 10px; height: 12px; }
+  .bird { width: 150px; margin-top: 0; }
+  .cat { width: 90px; margin: -90px 0 0 -45px; }
+}

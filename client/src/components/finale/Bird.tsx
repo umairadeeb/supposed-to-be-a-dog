@@ -24,6 +24,11 @@ export function pathAt(time: number): [number, number] {
   return [x0 + (x1 - x0) * share, y0 + (y1 - y0) * share];
 }
 
+/** Birds alternate sides and fly at different heights, so five at once do not overlap. */
+export function birdLane(id: number): { mirrored: boolean; lane: number } {
+  return { mirrored: id % 2 === 0, lane: (id % 5) * 5 - 6 };
+}
+
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 interface BirdProps {

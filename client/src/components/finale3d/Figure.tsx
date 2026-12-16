@@ -1,48 +1,35 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { DEFAULT_AVATAR, isAvatarId, type AvatarId } from '../../../../shared/avatars';
+import { CAT_ATTACK_MS } from '../../protocol';
 import type { Mood } from '../finale/Character';
-import { INK, outlineMaterial, PartBuilder, toonMaterial, type Part, type Vec3 } from './build';
-import { CAST, hand, type CastId, type CastMember } from './cast';
+import { INK, outlineMaterial, sharedPart, toonMaterial, type Part, type Vec3 } from './build';
+import { CAST, hand } from './cast';
 
-type PartName = 'torso' | 'head' | 'armLeft' | 'armRight' | 'leg';
+export const characterId = (avatar: string | undefined): AvatarId => (isAvatarId(avatar) ? avatar : DEFAULT_AVATAR);
 
-function makePart(draw: (b: PartBuilder) => void): Part {
-  const builder = new PartBuilder();
-  draw(builder);
-  return builder.build();
-}
-
-function makeFigure(id: CastId): Record<PartName, Part> {
-  const look: CastMember = CAST[id];
-  const arm = (side: 'left' | 'right') => (b: PartBuilder) => {
-    b.pill(look.sleeve ?? look.shirt, 0.11, 0.34, [0, -0.24, 0]);
-    hand(b, look.hands?.[side === 'left' ? 0 : 1] ?? 'ball', look.skin, side);
-  };
+function figureParts(id: AvatarId): Record<'torso' | 'head' | 'armLeft' | 'armRight' | 'leg', Part> {
+  const look = CAST[id];
+  const arm = (side: 'left' | 'right') =>
+    sharedPart(`${id}-arm-${side}`, (b) => {
+      b.pill(look.sleeve ?? look.shirt, 0.11, 0.34, [0, -0.24, 0]);
+      hand(b, look.hands?.[side === 'left' ? 0 : 1] ?? 'ball', look.skin, side);
+    });
   return {
-    torso: makePart((b) => {
+    torso: sharedPart(`${id}-torso`, (b) => {
       b.add(new THREE.CapsuleGeometry(0.36, 0.3, 8, 22), look.shirt, [0, 0.82, 0]);
       look.body?.(b);
     }),
-    head: makePart(look.head),
-    armLeft: makePart(arm('left')),
-    armRight: makePart(arm('right')),
-    leg: makePart((b) => b.pill(look.legs ?? INK, 0.12, 0.3, [0, -0.2, 0]).ball(INK, [0.17, 0.11, 0.25], [0, -0.42, 0.08], undefined, false))
+    head: sharedPart(`${id}-head`, look.head),
+    armLeft: arm('left'),
+    armRight: arm('right'),
+    leg: sharedPart(`${id}-leg`, (b) => b.pill(look.legs ?? INK, 0.12, 0.3, [0, -0.2, 0]).ball(INK, [0.17, 0.11, 0.25], [0, -0.42, 0.08], undefined, false))
   };
 }
 
-const figures = new Map<CastId, Record<PartName, Part>>();
-function figureFor(id: CastId): Record<PartName, Part> {
-  const known = figures.get(id);
-  if (known) return known;
-  const made = makeFigure(id);
-  figures.set(id, made);
-  return made;
-}
-
-let trophy: Part | null = null;
-function trophyPart(): Part {
-  trophy ??= makePart((b) =>
+const trophyPart = (): Part =>
+  sharedPart('trophy', (b) =>
     b
       .add(new THREE.CylinderGeometry(0.34, 0.14, 0.46, 24), '#ffd23f', [0, 0.5, 0])
       .ring('#ffd23f', 0.17, 0.045, [-0.33, 0.52, 0], undefined, true)
@@ -50,8 +37,6 @@ function trophyPart(): Part {
       .tube('#ffb300', 0.06, 0.2, [0, 0.2, 0])
       .add(new THREE.CylinderGeometry(0.22, 0.26, 0.13, 24), '#ffb300', [0, 0.07, 0])
   );
-  return trophy;
-}
 
 export function PartMesh({ part }: { part: Part }): React.JSX.Element {
   // The geometries are cached and shared, so React must not dispose of them with one character.
@@ -64,18 +49,21 @@ export function PartMesh({ part }: { part: Part }): React.JSX.Element {
 }
 
 interface FigureProps {
-  id: CastId;
+  avatar: string | undefined;
   mood: Mood;
   position: Vec3;
   scale: number;
   /** Offsets the movement, so neighbours do not move in step. */
   phase: number;
   still: boolean;
+  /** When cats went for this character, as a `performance.now()` time. */
+  mauledAt?: number;
 }
 
-export function Figure({ id, mood, position, scale, phase, still }: FigureProps): React.JSX.Element {
-  const parts = figureFor(id);
-  const [restLeft, restRight] = (CAST[id] as CastMember).pose ?? [-0.22, 0.22];
+export function Figure({ avatar, mood, position, scale, phase, still, mauledAt }: FigureProps): React.JSX.Element {
+  const id = characterId(avatar);
+  const parts = figureParts(id);
+  const [restLeft, restRight] = CAST[id].pose ?? [-0.22, 0.22];
   const root = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const armLeft = useRef<THREE.Group>(null);
@@ -83,11 +71,13 @@ export function Figure({ id, mood, position, scale, phase, still }: FigureProps)
   const legLeft = useRef<THREE.Group>(null);
   const legRight = useRef<THREE.Group>(null);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (!root.current || !head.current || !armLeft.current || !armRight.current || !legLeft.current || !legRight.current) return;
-    const beat = (still ? 0 : clock.elapsedTime) * 6 + phase;
+    const now = performance.now();
+    const beat = (still ? 0 : now / 1000) * 6 + phase;
     let lift = 0;
     let stretch = 1;
+    let lean = 0;
     if (mood === 'champion') {
       const hop = still ? 0 : Math.abs(Math.sin(beat * 0.75));
       lift = hop * 0.28;
@@ -103,10 +93,14 @@ export function Figure({ id, mood, position, scale, phase, still }: FigureProps)
     } else {
       armLeft.current.rotation.z = restLeft;
       armRight.current.rotation.z = restRight;
-      root.current.rotation.z = Math.sin(beat * 0.25) * 0.04;
+      lean = Math.sin(beat * 0.25) * 0.04;
       head.current.rotation.y = Math.sin(beat * 0.17) * 0.3;
     }
-    root.current.position.y = position[1] + lift;
+    // The cats arrive after about a second and leave after three quarters of the attack.
+    const mauled = mauledAt === undefined || still ? -1 : now - mauledAt;
+    const shake = mauled > 1100 && mauled < CAT_ATTACK_MS * 0.8 ? Math.sin(now / 22) : 0;
+    root.current.rotation.z = lean + shake * 0.12;
+    root.current.position.set(position[0] + shake * 0.05, position[1] + lift, position[2]);
     root.current.scale.set(scale / Math.sqrt(stretch), scale * stretch, scale / Math.sqrt(stretch));
     const kick = lift > 0.04 ? 0.3 : 0;
     legLeft.current.rotation.z = -kick;

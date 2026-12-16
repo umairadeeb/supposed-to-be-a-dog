@@ -1,12 +1,12 @@
 // The 24 party characters, all original designs. A head is about one unit in radius and looks along +z;
 // the shared body stands on y = 0 with its chest at y = 0.82.
 import * as THREE from 'three';
+import type { AvatarId } from '../../../../shared/avatars';
 import { INK, type PartBuilder, type Vec3 } from './build';
 
 type HandKind = 'ball' | 'thumb' | 'horns' | 'phone' | 'teddy' | 'dumbbell' | 'pizza';
 
 export interface CastMember {
-  name: string;
   shirt: string;
   /** Defaults to the shirt colour. */
   sleeve?: string;
@@ -56,9 +56,8 @@ const coat = (b: PartBuilder, color: string, lapel: string): void => {
     b.ball(color, [0.22, 0.42, 0.36], [s * 0.22, 0.8, 0.1]).box(lapel, [0.12, 0.34, 0.05], 0.02, [s * 0.13, 1.0, 0.39], [-0.25, s * 0.2, s * 0.35]);
 };
 
-export const CAST = {
+export const CAST: Record<AvatarId, CastMember> = {
   hedgehog: {
-    name: 'Thumbs-Up Hedgehog',
     shirt: '#f3e2cb',
     skin: '#e8b9a0',
     legs: '#b98a6a',
@@ -87,7 +86,6 @@ export const CAST = {
     }
   },
   eggplant: {
-    name: 'Sleepy Eggplant',
     shirt: '#6b2c78',
     skin: '#6b2c78',
     legs: '#3d1547',
@@ -115,7 +113,6 @@ export const CAST = {
     }
   },
   mondayfrog: {
-    name: 'Monday Frog',
     shirt: '#ffd23f',
     skin: '#7cb83f',
     legs: '#4c7a28',
@@ -152,7 +149,6 @@ export const CAST = {
     }
   },
   rockgranny: {
-    name: 'Rock Granny',
     shirt: '#b8925f',
     skin: '#f2c0a0',
     hands: ['horns', 'ball'],
@@ -193,7 +189,6 @@ export const CAST = {
     }
   },
   selfiecat: {
-    name: 'Selfie Cat',
     shirt: '#a3978a',
     skin: '#e9dfd0',
     legs: '#7c7167',
@@ -226,7 +221,6 @@ export const CAST = {
     }
   },
   mullet: {
-    name: 'Business Mullet',
     shirt: '#7cc4e8',
     skin: '#f2bf9c',
     legs: '#5aa2c8',
@@ -267,7 +261,6 @@ export const CAST = {
     }
   },
   pilot: {
-    name: 'Goggle Pilot',
     shirt: '#b5422a',
     skin: '#b89468',
     legs: '#3b3a44',
@@ -305,7 +298,6 @@ export const CAST = {
     }
   },
   poet: {
-    name: 'Seaside Poet',
     shirt: '#7d1f3c',
     sleeve: '#ffffff',
     skin: '#f2c6a4',
@@ -346,7 +338,6 @@ export const CAST = {
     }
   },
   grin: {
-    name: 'Captain Grin',
     shirt: '#e8201c',
     skin: '#e8201c',
     legs: '#b01512',
@@ -368,7 +359,6 @@ export const CAST = {
     }
   },
   pirate: {
-    name: 'Gold-Tooth Pirate',
     shirt: '#f4ead2',
     skin: '#8a5434',
     legs: '#3a2a4a',
@@ -400,7 +390,6 @@ export const CAST = {
     }
   },
   sergeant: {
-    name: 'Sergeant Moustache',
     shirt: '#6f7a5a',
     skin: '#e8b08e',
     legs: '#3f4634',
@@ -426,7 +415,6 @@ export const CAST = {
     }
   },
   outlaw: {
-    name: 'Whisker Outlaw',
     shirt: '#8d8b88',
     skin: '#dd8a3c',
     legs: '#4d4a4a',
@@ -466,7 +454,6 @@ export const CAST = {
     }
   },
   nervousdog: {
-    name: 'Totally Fine Dog',
     shirt: '#fff4e2',
     skin: '#d9995c',
     legs: '#d9995c',
@@ -486,7 +473,6 @@ export const CAST = {
     }
   },
   grandpa: {
-    name: 'Unimpressed Grandpa',
     shirt: '#3f6fa3',
     sleeve: '#a39e90',
     skin: '#f0b898',
@@ -517,7 +503,6 @@ export const CAST = {
     }
   },
   sealion: {
-    name: 'Screaming Sea Lion',
     shirt: '#7a6250',
     skin: '#5e4a3c',
     legs: '#5e4a3c',
@@ -539,7 +524,6 @@ export const CAST = {
     }
   },
   penguin: {
-    name: 'Leaving Penguin',
     shirt: '#2a2d45',
     skin: '#2a2d45',
     legs: '#ffae2b',
@@ -561,7 +545,6 @@ export const CAST = {
     }
   },
   monkey: {
-    name: 'Cuddle Monkey',
     shirt: '#8a5c3a',
     skin: '#f0c49c',
     legs: '#8a5c3a',
@@ -586,7 +569,6 @@ export const CAST = {
     }
   },
   zebra: {
-    name: 'Runaway Zebra',
     shirt: '#ffffff',
     skin: '#3a3744',
     legs: '#ffffff',
@@ -627,8 +609,7 @@ export const CAST = {
       b.ball('#7fd8ff', [0.07, 0.12, 0.05], [0.78, 0.66, 0.4]);
     }
   },
-  llama: {
-    name: 'Judging Llama',
+  sassyllama: {
     shirt: '#f2e6d2',
     skin: '#f2e6d2',
     legs: '#cdb894',
@@ -661,7 +642,6 @@ export const CAST = {
     }
   },
   goose: {
-    name: 'Honking Goose',
     shirt: '#ffffff',
     skin: '#ffffff',
     legs: '#ff9b2b',
@@ -681,7 +661,6 @@ export const CAST = {
     }
   },
   pigeon: {
-    name: 'Gym Pigeon',
     shirt: '#ff6a4d',
     sleeve: '#8d97ad',
     skin: '#8d97ad',
@@ -705,7 +684,6 @@ export const CAST = {
     }
   },
   raccoon: {
-    name: 'Trash Raccoon',
     shirt: '#8b8f98',
     skin: '#4b4a55',
     legs: '#4b4a55',
@@ -737,7 +715,6 @@ export const CAST = {
     }
   },
   capybara: {
-    name: 'Chill Capybara',
     shirt: '#a8703f',
     skin: '#8a5a32',
     legs: '#8a5a32',
@@ -762,7 +739,6 @@ export const CAST = {
     }
   },
   manager: {
-    name: 'Manager, Please',
     shirt: '#c94f8a',
     skin: '#f5c6a5',
     legs: '#f7f1e6',
@@ -799,9 +775,7 @@ export const CAST = {
         .pill('#7a1f42', 0.018, 0.22, [0, -0.48, 0.92], [0, 0, 1.5], false);
     }
   }
-} satisfies Record<string, CastMember>;
-
-export type CastId = keyof typeof CAST;
+};
 
 /** A hand at the end of an arm that hangs down from the origin. */
 export function hand(b: PartBuilder, kind: HandKind, skin: string, side: 'left' | 'right'): void {

@@ -39,7 +39,7 @@ Each head is a small component made of simple shapes, with one shared body whose
 - *Sculpted GLB models:* better shapes, but need Blender work or purchases, a loader, and a `.glb` content type on the server. The user accepted code-built heads.
 
 ### Twenty-four new avatars replace the old ones
-New ids are added and old ids are removed, never reused, so a saved preference cannot turn into a different character. The server already assigns a free avatar when the preference is unknown. New ids: `hedgehog`, `eggplant`, `mondayfrog`, `rockgranny`, `selfiecat`, `mullet`, `pilot`, `poet`, `grin`, `pirate`, `sergeant`, `outlaw`, `nervousdog`, `grandpa` (approved), and `sealion`, `penguin`, `monkey`, `zebra`, `llama`, `goose`, `pigeon`, `raccoon`, `capybara`, `manager` (waiting for approval). An unknown id shows `nervousdog`.
+New ids are added and old ids are removed, never reused, so a saved preference cannot turn into a different character. The server already assigns a free avatar when the preference is unknown. New ids: `hedgehog`, `eggplant`, `mondayfrog`, `rockgranny`, `selfiecat`, `mullet`, `pilot`, `poet`, `grin`, `pirate`, `sergeant`, `outlaw`, `nervousdog`, `grandpa` (approved), and `sealion`, `penguin`, `monkey`, `zebra`, `sassyllama` (not `llama`, which an old avatar used), `goose`, `pigeon`, `raccoon`, `capybara`, `manager`. An unknown id shows `nervousdog`.
 - *Keep some current avatars:* the user prefers a completely new set.
 - *Only the first 14:* too few for a room of 20.
 
@@ -65,8 +65,14 @@ The 3D stage is a dynamic import, so the main bundle does not grow. `Finale` sho
 An HTML overlay holds one `.contender` per player with the name, positioned from the projected 3D position. Text stays sharp and existing tests keep their hook. Positions are written directly to the element style, not through React state.
 - *Text inside the scene:* blurry at low resolution and needs font handling.
 
+### The photo stays in the page
+The backdrop is the flat stage's SVG photo behind a transparent canvas, so it is the same picture on both stages and needs no texture.
+
 ### One layout function feeds characters, labels and effects
 A pure function turns standings into scene positions. Characters, labels, cat targets and the camera fit all use it, which replaces the DOM reading in `catTargets` for 3D. The 2D stage keeps its own.
+
+### Rows at the sides
+More than a few players per side stand in raised rows, so every face stays visible. The layout picks the number of columns that shows everyone largest without the crowd towering over the winner.
 
 ### Three quality levels
 | Level | Starts on | Max pixel ratio | Shadows | Particles |
@@ -75,7 +81,10 @@ A pure function turns standings into scene positions. Characters, labels, cat ta
 | Medium | Phones and tablets | 1.25 | Blob | Half |
 | Low | After slow frames | 1 | Blob | Quarter |
 
-Average frame time is measured over two-second windows while the page is visible. Two slow windows drop one level. Particles use instancing. These numbers are starting values, tuned in task 1.3.
+Average frame time is measured over two-second windows while the page is visible. Two slow windows drop one level. Particles use instancing. These numbers are unchanged from the plan; they have not been tuned on the target devices.
+
+### Measurements
+The user chose to build without waiting for device results and accepted a test on the Mac mini instead. With 20 characters at 1920x1080, calm and with twelve throws at once, all three levels ran at 59 to 60 fps in Chromium, Firefox and WebKit; the slowest frame was 58 ms (Chromium) or 28 ms (others). iPhone 11, iPad Air 2, iPad 6th gen and the MacBook Air with AirPlay are **not measured**. Until they are, the quality guard and the flat stage are the protection.
 
 ## Risks / Trade-offs
 
