@@ -1,5 +1,5 @@
 import { playerAccentSlot } from '../../player-identity';
-import { faceArt } from './faces';
+import { faceUrl } from './faces';
 
 export type Mood = 'champion' | 'cheer' | 'stand';
 
@@ -44,7 +44,7 @@ export function Character({ playerId, avatar, mood }: { playerId: string; avatar
         </g>
         <path d="M38 100 Q60 90 82 100 L78 146 Q60 152 42 146Z" fill={shirt} stroke={INK} strokeWidth="3" />
         <g className="ch-head">
-          <g transform="translate(0 -12) scale(1.2)">{faceArt(avatar)}</g>
+          <image href={faceUrl(avatar)} x="-6" y="-24" width="132" height="132" />
         </g>
         <Arm side="left" shirt={shirt} />
         <Arm side="right" shirt={shirt} />

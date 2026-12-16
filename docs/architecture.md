@@ -107,7 +107,15 @@ The engine accumulates only per-player award counters from accepted score events
 
 Audio is Web Audio plus short CC0 recordings in `client/src/assets/sfx/` (see `CREDITS.md` there). `supposed-dog-audio` stores off/effects/full; the default is full, and a browser stays silent until the first tap. Effects play on the TV and every phone. Background music plays on the TV, or on the host phone when no screen is attached. A heartbeat runs through the last 20 seconds of drawing and guessing on the TV and on phones that still have to act (`client/src/heartbeat.ts`).
 
-**Finale.** All three modes end on `client/src/components/finale/`: podium and characters (inline SVG, CSS animation), scoreboard, one of four drawn backdrops picked from the room code and turn token, and throw effects. The crowd recording and fanfare play on the shared screen, or on the host phone when no screen is attached. Throws are cosmetic: the server only checks phase, item and cooldown.
+**Finale.** All three modes end on `client/src/components/finale/`: podium, scoreboard, one of four photo backdrops picked from the room code and turn token, and throw effects. The podium is a live 3D scene (`client/src/components/finale3d/`, Three.js with React Three Fiber) that loads only when a finale starts:
+
+- `layout.ts` turns standings and the shape of the screen into places for characters, name labels, cats and the camera. Names and ranks are DOM text on top of the canvas.
+- `cast.ts` builds the 24 characters from simple shapes. Lobby, picker and scoreboard show still pictures of the same heads (`client/src/assets/faces/`).
+- The flat SVG stage shows while 3D loads, and replaces it when WebGL 2 is missing, the code cannot load, drawing fails, or the graphics context is lost (`use3D.tsx`).
+- Quality starts at High on the shared screen and Medium on players' devices. Two slow measurements in a row (two seconds each, under 30 fps) drop one level: High, Medium, Low, then the flat stage. It never goes back up until the page reloads (`quality.ts`).
+- `sessionStorage['supposed-dog-stage']` set to `2d` or `3d` picks the stage by hand; `3d` also ignores slow frames.
+
+The crowd recording and fanfare play on the shared screen, or on the host phone when no screen is attached. Throws are cosmetic: the server only checks phase, item and cooldown.
 
 ## Key source map
 

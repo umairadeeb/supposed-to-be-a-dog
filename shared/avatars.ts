@@ -1,30 +1,34 @@
-// Preset cartoon faces. Art lives in client/src/components/finale/faces.tsx; the server only needs the ids.
+// Preset cartoon characters. The server only needs the ids; the 3D art is client/src/components/finale3d/cast.ts and
+// the still faces are client/src/assets/faces/. Never reuse a removed id: a saved choice would turn into someone else.
 export const AVATARS = [
-  { id: 'dog', name: 'Supposedly a Dog' },
-  { id: 'potato', name: 'Screaming Potato' },
-  { id: 'granny', name: 'Moustache Granny' },
-  { id: 'pickle', name: 'Cyclops Pickle' },
-  { id: 'cat', name: 'Derp Cat' },
-  { id: 'toast', name: 'Startled Toast' },
-  { id: 'alien', name: 'Goofy Alien' },
-  { id: 'duck', name: 'Pirate Duck' },
-  { id: 'wizard', name: 'Nose Wizard' },
-  { id: 'sloth', name: 'Sleepy Sloth' },
-  { id: 'beaver', name: 'Buck-Tooth Beaver' },
-  { id: 'frog', name: 'Disco Frog' },
-  { id: 'broccoli', name: 'Furious Broccoli' },
-  { id: 'egg', name: 'Clown Egg' },
-  { id: 'vampire', name: 'Tiny Vampire' },
-  { id: 'hamster', name: 'Astro Hamster' },
-  { id: 'banana', name: 'Señor Banana' },
-  { id: 'owl', name: 'Nerd Owl' },
-  { id: 'onion', name: 'Crying Onion' },
-  { id: 'pug', name: 'Tongue-Out Pug' },
-  { id: 'llama', name: 'Unicorn Llama' },
-  { id: 'marshmallow', name: 'Zombie Marshmallow' },
-  { id: 'walrus', name: 'Chef Walrus' },
-  { id: 'robot', name: 'Confused Robot' }
+  { id: 'hedgehog', name: 'Thumbs-Up Hedgehog' },
+  { id: 'eggplant', name: 'Sleepy Eggplant' },
+  { id: 'mondayfrog', name: 'Monday Frog' },
+  { id: 'rockgranny', name: 'Rock Granny' },
+  { id: 'selfiecat', name: 'Selfie Cat' },
+  { id: 'mullet', name: 'Business Mullet' },
+  { id: 'pilot', name: 'Goggle Pilot' },
+  { id: 'poet', name: 'Seaside Poet' },
+  { id: 'grin', name: 'Captain Grin' },
+  { id: 'pirate', name: 'Gold-Tooth Pirate' },
+  { id: 'sergeant', name: 'Sergeant Moustache' },
+  { id: 'outlaw', name: 'Whisker Outlaw' },
+  { id: 'nervousdog', name: 'Totally Fine Dog' },
+  { id: 'grandpa', name: 'Unimpressed Grandpa' },
+  { id: 'sealion', name: 'Screaming Sea Lion' },
+  { id: 'penguin', name: 'Leaving Penguin' },
+  { id: 'monkey', name: 'Cuddle Monkey' },
+  { id: 'zebra', name: 'Runaway Zebra' },
+  { id: 'sassyllama', name: 'Judging Llama' },
+  { id: 'goose', name: 'Honking Goose' },
+  { id: 'pigeon', name: 'Gym Pigeon' },
+  { id: 'raccoon', name: 'Trash Raccoon' },
+  { id: 'capybara', name: 'Chill Capybara' },
+  { id: 'manager', name: 'Manager, Please' }
 ] as const;
+
+/** Shown for a missing or unknown avatar. */
+export const DEFAULT_AVATAR = 'nervousdog';
 
 export type AvatarId = (typeof AVATARS)[number]['id'];
 

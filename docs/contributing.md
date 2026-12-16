@@ -97,6 +97,19 @@ Commit only Linux (`*-chromium-linux.png`) baselines — they are what CI compar
 CI runs the full e2e suite (geometry + pixel preview) with `TV_REVIEW=1` and uploads the gallery as the `tv-layout-review` artifact.
 
 Device harness setup: [`scripts/tvbro-device/README.md`](../scripts/tvbro-device/README.md) (requires Android TV AVD + an already-running It's Supposed to Be a Dog server).
+
+### 3D finale
+
+Open `/?finale3d` on any device to measure the finale stage without a room: choose 3 or 20 characters and a quality level, throw everything, wait two seconds, and read the frame rate. The target is 30 fps or more with 20 characters.
+
+After changing a head in `client/src/components/finale3d/cast.ts`, render the still faces again and commit them:
+
+```bash
+node scripts/faces/render.mjs
+```
+
+Browser tests use the flat stage, because CI has no graphics card. `client/e2e/finale-3d.e2e.ts` switches 3D on.
+
 ## Design and protocol
 
 - UI work: follow [design.md](design.md) and [client-ui.md](client-ui.md). CSS belongs under `client/src/design/`.

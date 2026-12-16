@@ -66,7 +66,7 @@ Important fields:
 - `resultPresentation` — Results-only schedule: `startedAtMs`, `tallyAtMs`, `spotlightAtMs`, `truthAtMs`, `scoresAtMs`, `continueAtMs`, and nullable `spotlightOptionId`. Times are absolute server milliseconds. The chosen fake has the most votes, with ballot order breaking ties. No fooled votes means no spotlight; truth and subsequent beats move earlier by 20% of `resultsSeconds`. `deadlineMs` remains the actual end of Results. `startGame` before `continueAtMs` returns `results_locked`.
 - `gameAwards` — Final Scores-only array of `{kind, value, winners: [{playerId, name}]}`. Kinds are `masterBluffer`, `truthDetective`, and `picturePerfect`. Positive maxima win; ties share the award. Practice and other phases send an empty array.
 - `players[].spectator` — mid-game watchers until promoted
-- `players[].avatar`, `finalScores[].avatar` — preset face id from `shared/avatars.ts`; unique among the room's players. The server assigns a free one on join, keeping the client's preference if possible
+- `players[].avatar`, `finalScores[].avatar` — preset character id from `shared/avatars.ts`; clients show `nervousdog` for a missing or unknown id; unique among the room's players. The server assigns a free one on join, keeping the client's preference if possible
 - `screenAttached` — a display is connected; a phone plays background music only when there is none and it is the host
 - `soundButtons` — host setting; `canPlaySounds` — per recipient, true while that player may press a sound button
 - `players[].isHost` — derived badge for the room host phone (the first host keeps the seat and regains it on reconnect; while they are away, earliest joined connected non-spectator, else earliest joined connected)

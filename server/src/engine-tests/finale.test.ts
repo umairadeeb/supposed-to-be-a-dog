@@ -12,9 +12,15 @@ const faces = (room: Room) => room.snapshot(5).players.map((p) => p.avatar);
 describe('player faces', () => {
   it('gives every seat a different face, even in a full room', () => {
     const room = new Room('ABCD', 'display', 'token', 0);
-    for (let i = 0; i < MAX_PLAYERS; i += 1) room.upsertPlayerWithSession(`p${i}`, `s${i}`, `P${i}`, 1, 'cat');
+    for (let i = 0; i < MAX_PLAYERS; i += 1) room.upsertPlayerWithSession(`p${i}`, `s${i}`, `P${i}`, 1, 'selfiecat');
     expect(new Set(faces(room)).size).toBe(MAX_PLAYERS);
-    expect(faces(room).filter((face) => face === 'cat')).toHaveLength(1);
+    expect(faces(room).filter((face) => face === 'selfiecat')).toHaveLength(1);
+  });
+
+  it('gives a free face to a player whose saved face was removed', () => {
+    const room = new Room('ABCD', 'display', 'token', 0);
+    room.upsertPlayerWithSession('p1', 's1', 'P1', 1, 'potato');
+    expect(AVATARS.map((avatar) => avatar.id)).toContain(faces(room)[0]);
   });
 
   it('refuses a taken or unknown face and keeps the choice on reconnect', () => {

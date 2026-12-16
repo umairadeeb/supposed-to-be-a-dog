@@ -1,0 +1,24 @@
+/* 3D podium: a transparent canvas over the photo, with names and ranks as text on top. */
+.stage3d { position: absolute; inset: 0; opacity: 0; }
+.stage3d.is-drawn { opacity: 1; }
+.stage3d canvas { display: block; }
+.stage3d-text { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.stage3d-text .contender, .stage3d-rank { position: absolute; transform: translate(-50%, -50%); }
+.stage3d-text .contender figcaption {
+  box-sizing: border-box;
+  margin: 0;
+  border: 2px solid #24123f;
+  background: var(--player-accent);
+  color: #24123f;
+  line-height: 1.25;
+}
+.stage3d-text.is-packed .contender figcaption { border-width: 1px; padding: 0 4px; font-size: clamp(9px, 0.9vw, 20px); }
+.stage3d-rank { color: #24123f; font-weight: 800; font-size: clamp(12px, 2.2vw, 46px); line-height: 1; }
+.stage3d-text .bird-name { position: absolute; transform: translate(-50%, 0); }
+
+/* Speed test page (?finale3d). */
+.finale3d-test { position: fixed; inset: 0; background: #24123f; }
+.finale3d-test-bar { position: absolute; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: #24123f; color: #fff; }
+.finale3d-test-bar strong { margin-right: auto; }
+.finale3d-test-bar button { min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 12px; background: transparent; color: #fff; font: inherit; }
+.finale3d-test-bar button[aria-pressed='true'] { background: #ffd93d; border-color: #ffd93d; color: #24123f; }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { BIRD_RIDE_MS, CAT_COOLDOWN_MS, MAX_BIRDS, MAX_CAT_ATTACKS, THROW_COOLDOWN_MS, THROW_ITEMS, type ThrowItem } from '../../protocol';
 import { playSample, playThrowSound, unlockSound } from '../../sound';
-import { BIRD_EFFECT_MS, BirdRide, DROP_TIMES } from './Bird';
+import { BIRD_EFFECT_MS, birdLane, BirdRide, DROP_TIMES } from './Bird';
 import { CAT_EFFECT_MS, CatAttack, type CatTarget } from './Cat';
 
 const BUTTONS: Record<ThrowItem, { icon: string; label: string }> = {
@@ -20,6 +20,8 @@ const COLORS = ['#ff5fa2', '#33c4ff', '#ffd93d', '#6ee05a', '#a06bff', '#fff'];
 
 export interface Effect {
   id: number;
+  /** Start, as a `performance.now()` time. */
+  bornAt: number;
   playerId: string;
   avatar: string | undefined;
   /** A bird still in the sky (its rider is off the podium). */
@@ -104,20 +106,17 @@ function EffectView({ effect }: { effect: Effect }): React.JSX.Element {
           playerId={effect.playerId}
           avatar={effect.avatar}
           name={effect.name}
-          mirrored={effect.id % 2 === 0}
-          lane={(effect.id % 5) * 5 - 6}
+          {...birdLane(effect.id)}
           floors={effect.floors}
           flying={effect.flying}
         />
-      ) : (
-        <span className="fx-name">{effect.name} {BUTTONS[effect.item].icon}</span>
-      )}
+      ) : null}
     </div>
   );
 }
 
 /** Where each other player stands, read from the stage so the cats go for real people. */
-function catTargets(senderId: string): CatTarget[] {
+export function catTargets(senderId: string): CatTarget[] {
   const stage = document.querySelector('.finale-stage');
   if (!stage) return [];
   const box = stage.getBoundingClientRect();
@@ -132,6 +131,23 @@ function catTargets(senderId: string): CatTarget[] {
         y: ((rect.top + rect.height * 0.55 - box.top) / box.height) * 100
       };
     });
+}
+
+export function createEffect(id: number, { playerId, name, item }: { playerId: string; name: string; item: ThrowItem }, avatar: string | undefined): Effect {
+  return {
+    id,
+    bornAt: performance.now(),
+    playerId,
+    avatar,
+    flying: item === 'bird',
+    floors: DROP_TIMES.map(() => 62 + Math.random() * 34),
+    item,
+    name,
+    x: 12 + Math.random() * 76,
+    y: item === 'firework' ? 14 + Math.random() * 28 : 30 + Math.random() * 45,
+    from: 10 + Math.random() * 80,
+    targets: item === 'cat' ? catTargets(playerId) : []
+  };
 }
 
 /** Everything flying at the podium right now, with its sounds. */
@@ -154,19 +170,7 @@ export function useThrowEffects(): Effect[] {
     const unsubscribe = subscribeThrows((burst) => {
       const id = ++nextId.current;
       const bird = burst.item === 'bird';
-      const effect: Effect = {
-        id,
-        playerId: burst.playerId,
-        avatar: playersRef.current?.find((player) => player.id === burst.playerId)?.avatar,
-        flying: bird,
-        floors: DROP_TIMES.map(() => 62 + Math.random() * 34),
-        item: burst.item,
-        name: burst.name,
-        x: 12 + Math.random() * 76,
-        y: burst.item === 'firework' ? 14 + Math.random() * 28 : 30 + Math.random() * 45,
-        from: 10 + Math.random() * 80,
-        targets: bird || burst.item !== 'cat' ? [] : catTargets(burst.playerId)
-      };
+      const effect = createEffect(id, burst, playersRef.current?.find((player) => player.id === burst.playerId)?.avatar);
       setEffects((current) => [...current, effect].slice(-MAX_EFFECTS));
       playThrowSound(burst.item);
       if (burst.item === 'cat') later(700, () => playSample('catfight'));
@@ -189,10 +193,22 @@ export function useThrowEffects(): Effect[] {
   return effects;
 }
 
+/** Who threw what, along the bottom edge. A bird carries its own name tag. */
+export function ThrowNames({ effects }: { effects: Effect[] }): React.JSX.Element {
+  return (
+    <>
+      {effects.filter((effect) => effect.item !== 'bird').map((effect) => (
+        <span key={effect.id} className="fx-name" style={{ '--from': `${effect.from}%` } as Vars}>{effect.name} {BUTTONS[effect.item].icon}</span>
+      ))}
+    </>
+  );
+}
+
 export function ThrowLayer({ effects }: { effects: Effect[] }): React.JSX.Element {
   return (
     <div className="fx-layer" aria-hidden="true">
       {effects.map((effect) => <EffectView key={effect.id} effect={effect} />)}
+      <ThrowNames effects={effects} />
     </div>
   );
 }
