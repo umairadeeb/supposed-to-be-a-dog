@@ -581,7 +581,41 @@ function handleClientMessage(state: AppState, session: SessionKey, message: Clie
       return closeRoom(state, session);
     case 'leaveRoom':
       return disconnectClient(state, session);
+    case 'kickPlayer':
+      return kickPlayer(state, session, message.playerId);
+    case 'setHostScreen':
+      return controllerAction(state, session, 'Only the TV display or the host phone can change this.', (room) => room.setHostScreen(message.on));
   }
+}
+
+/** The TV or host phone removes a player: their phone goes back to the join screen, and they may join again. */
+function kickPlayer(state: AppState, session: SessionKey, playerId: string): void {
+  const roomCode = authorizedControllerRoomCode(state, session);
+  if (roomCode === null) {
+    sendError(state, session, 'not_authorized', 'Only the TV display or the host phone can remove a player.');
+    return;
+  }
+  if (playerId === session.clientId) {
+    sendError(state, session, 'cannot_kick_self', 'You cannot remove yourself.');
+    return;
+  }
+  const room = state.rooms.get(roomCode);
+  if (!room?.players.has(playerId)) {
+    sendError(state, session, 'player_not_found', 'That player already left.');
+    return;
+  }
+  const target = state.connections.get(playerId);
+  if (target?.roomCode === roomCode) {
+    target.roomCode = null;
+    target.outbound.deliver({ type: 'kicked' });
+  }
+  if (room.phase === 'lobby' && room.currentRound === 0) {
+    room.kickPlayer(playerId, state.now());
+    deliverMany(state.roomMessages(roomCode, 'playerListChanged'));
+    return;
+  }
+  // During a game this is the same as the phone leaving, including moving the round on.
+  deliverMany(state.disconnectRoomMember(roomCode, playerId));
 }
 
 /** The host shut the room: forget it and send everyone back to their start screen. */

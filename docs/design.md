@@ -159,6 +159,7 @@ Animate only `transform` and `opacity`. The fake stamp and score arrivals are sh
 | `ReactionBar` | Ephemeral emoji reactions |
 | `ProgressPanel` | Submission progress for display |
 | `ShowResults` | Server-timed TV tally, fake spotlight, truth, and standings |
+| `RemovePlayers` | "Remove a player" list on the TV lobby, the host phone lobby and the host's End game menu; removed players may join again |
 | `GameAwards` | Earned finale awards; ties share recognition |
 | `AudioControl` | Browser-local Off / Effects / Music + Effects menu |
 

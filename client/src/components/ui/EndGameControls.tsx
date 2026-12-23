@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGame } from '../../app/GameProvider';
 import { isSelfHost } from '../../host';
 import { Button } from './Button';
+import { RemovePlayers } from './RemovePlayers';
 
 /** The TV that opened the room, or the host phone, can stop a game at any point, including while paused. */
 export function EndGameControls(): React.JSX.Element | null {
@@ -34,6 +35,7 @@ export function EndGameControls(): React.JSX.Element | null {
           <Button variant="secondary" onClick={() => end(true)}>
             Main menu (closes room)
           </Button>
+          <RemovePlayers />
         </>
       ) : null}
       {paused ? null : (

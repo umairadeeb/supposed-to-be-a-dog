@@ -14,6 +14,7 @@ import { AvatarFace } from '../../components/finale/faces';
 import { ModePicker } from '../../components/ui/ModePicker';
 import { SoundButtonsToggle } from '../../components/ui/SoundBoard';
 import { PromptPackPanel } from '../../components/ui/PromptPackPanel';
+import { RemovePlayers } from '../../components/ui/RemovePlayers';
 import { RoomSettingsPanel } from '../../components/ui/RoomSettingsPanel';
 import { ShareQr } from '../../components/ui/ShareQr';
 import { Shell } from '../../components/ui/Shell';
@@ -134,8 +135,15 @@ export function PlayerLobby(): React.JSX.Element {
               On the TV, open {window.location.origin}/tv/{snapshot.roomCode}
             </p>
           ) : null}
+          {isHost ? (
+            <label className="join-host-screen">
+              <input type="checkbox" checked={Boolean(snapshot.hostScreen)} onChange={(event) => send({ type: 'setHostScreen', on: event.target.checked })} />{' '}
+              I will use a shared screen (TV)
+            </label>
+          ) : null}
           {readyNote ? <p className="player-ready-meter">{readyNote}</p> : null}
           {isHost ? <ShareQr roomCode={snapshot.roomCode} /> : null}
+          {isHost ? <RemovePlayers /> : null}
           {isHost ? (
             <>
               <Button

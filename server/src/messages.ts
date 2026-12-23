@@ -53,7 +53,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('modeAction'), action: z.string().max(40), payload: z.unknown().optional() }),
   z.object({ type: z.literal('leaveRoom') }),
-  z.object({ type: z.literal('endGame'), close: z.boolean() })
+  z.object({ type: z.literal('endGame'), close: z.boolean() }),
+  z.object({ type: z.literal('kickPlayer'), playerId: z.string().max(64) }),
+  z.object({ type: z.literal('setHostScreen'), on: z.boolean() })
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;

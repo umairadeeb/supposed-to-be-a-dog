@@ -241,7 +241,11 @@ export type ClientMessage =
   | { type: 'modeAction'; action: string; payload?: unknown }
   | { type: 'leaveRoom' }
   /** Host only: stop the game. `close` also shuts the room. */
-  | { type: 'endGame'; close: boolean };
+  | { type: 'endGame'; close: boolean }
+  /** TV or host phone: send a player back to the join screen. They may join again. */
+  | { type: 'kickPlayer'; playerId: string }
+  /** TV or host phone: whether the lobby tells the host to open the game on a TV. */
+  | { type: 'setHostScreen'; on: boolean };
 
 export type ServerMessage =
   | { type: 'roomCreated'; snapshot: RoomSnapshot; hostToken: string }
@@ -261,6 +265,8 @@ export type ServerMessage =
   /** Live data from the running mode (for example drawing strokes), not part of any snapshot. */
   | { type: 'modeStream'; data: unknown }
   | { type: 'roomClosed' }
+  /** The TV or host removed this phone from the room. */
+  | { type: 'kicked' }
   | { type: 'error'; code: string; message: string };
 
 export function isServerMessage(value: unknown): value is ServerMessage {
@@ -311,6 +317,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
     case 'pong':
       return isFiniteNumber((value as { nowMs?: unknown }).nowMs);
     case 'roomClosed':
+    case 'kicked':
       return true;
     case 'modeStream':
       return 'data' in (value as object);
