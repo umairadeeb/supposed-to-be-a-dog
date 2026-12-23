@@ -173,3 +173,68 @@ describe('origin and source checks', () => {
     expect(clientSource(undefined, undefined, false)).toBe('unknown');
   });
 });
+
+describe('removing a player', () => {
+  const room = (server: TestServer, code: string) => server.app.state.rooms.get(code)!;
+
+  it('lets the host phone remove someone from the lobby, who can then join again', async () => {
+    const server = await start();
+    const { phone, roomCode } = await phoneCreates(server, 'host1', false);
+    const b = await joinPlayer(server.url, roomCode, 'b1', 'Bo');
+    sockets.push(b);
+    phone.send({ type: 'kickPlayer', playerId: 'b1' });
+    await b.readUntilType('kicked');
+    expect(room(server, roomCode).players.has('b1')).toBe(false);
+    b.close();
+    const again = await joinPlayer(server.url, roomCode, 'b1', 'Bo');
+    sockets.push(again);
+    expect(room(server, roomCode).players.get('b1')?.connected).toBe(true);
+  });
+
+  it('refuses other players, removing yourself and someone who is not there', async () => {
+    const server = await start();
+    const { phone, roomCode } = await phoneCreates(server, 'host1', false);
+    const b = await joinPlayer(server.url, roomCode, 'b1', 'Bo');
+    sockets.push(b);
+    b.send({ type: 'kickPlayer', playerId: 'host1' });
+    expect((await b.readUntilType('error')).code).toBe('not_authorized');
+    phone.send({ type: 'kickPlayer', playerId: 'host1' });
+    expect((await phone.readUntilType('error')).code).toBe('cannot_kick_self');
+    phone.send({ type: 'kickPlayer', playerId: 'nobody' });
+    expect((await phone.readUntilType('error')).code).toBe('player_not_found');
+    expect(room(server, roomCode).players.size).toBe(2);
+  });
+
+  it('lets the TV remove a player during a game, keeps their points, and lets them come back', async () => {
+    const server = await start();
+    const tv = await connectDisplay(server.url);
+    sockets.push(tv);
+    tv.send({ type: 'createRoom' });
+    const roomCode = (await tv.readUntilType('roomCreated')).snapshot.roomCode as string;
+    const players = await Promise.all(['a1', 'b1', 'c1', 'd1'].map((id) => joinPlayer(server.url, roomCode, id, id.toUpperCase())));
+    sockets.push(...players);
+    tv.send({ type: 'startGame' });
+    await players[3].readUntilPhase('drawing');
+    tv.send({ type: 'kickPlayer', playerId: 'd1' });
+    await players[3].readUntilType('kicked');
+    expect(room(server, roomCode).players.get('d1')?.connected).toBe(false);
+    expect(room(server, roomCode).phase).toBe('drawing');
+    players[3].close();
+    const back = await joinPlayer(server.url, roomCode, 'd1', 'D1');
+    sockets.push(back);
+    expect(room(server, roomCode).players.get('d1')?.connected).toBe(true);
+  });
+
+  it('lets the host turn the TV reminder off and on', async () => {
+    const server = await start();
+    const { phone, roomCode } = await phoneCreates(server, 'host1', true);
+    phone.send({ type: 'setHostScreen', on: false });
+    await expect.poll(() => room(server, roomCode).hostScreen).toBe(false);
+    phone.send({ type: 'setHostScreen', on: true });
+    await expect.poll(() => room(server, roomCode).hostScreen).toBe(true);
+    const b = await joinPlayer(server.url, roomCode, 'b1', 'Bo');
+    sockets.push(b);
+    b.send({ type: 'setHostScreen', on: false });
+    expect((await b.readUntilType('error')).code).toBe('not_authorized');
+  });
+});

@@ -495,6 +495,22 @@ export class Room {
     return 'snapshot';
   }
 
+  /** Before the first round a removed player leaves the lobby; during a game they are only disconnected and may come back. */
+  kickPlayer(playerId: string, nowMs: number): void {
+    if (!this.players.has(playerId)) {
+      throw new EngineError('player_not_found', 'That player already left.');
+    }
+    if (this.phase === 'lobby' && this.currentRound === 0) {
+      this.players.delete(playerId);
+    }
+    this.markDisconnected(playerId, nowMs);
+  }
+
+  setHostScreen(on: boolean): EngineEvent {
+    this.hostScreen = on;
+    return 'snapshot';
+  }
+
   markDisconnected(clientId: string, nowMs: number): void {
     this.displays.delete(clientId);
     this.viewerDisplays.delete(clientId);

@@ -656,6 +656,10 @@ export function GameProvider({ children }: { children: ReactNode }): React.JSX.E
         case 'roomClosed':
           startOverRef.current();
           break;
+        case 'kicked':
+          startOverRef.current();
+          setErrorMessage('The host removed you from the room. You can join again.');
+          break;
         case 'pong':
           syncServerTime(message.nowMs);
           break;

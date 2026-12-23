@@ -9,9 +9,10 @@ import { Button } from '../../components/ui/Button';
 import { GlassPanel } from '../../components/ui/GlassPanel';
 import { PlayerList } from '../../components/ui/PlayerList';
 import { QrCode } from '../../components/ui/QrCode';
+import { RemovePlayers } from '../../components/ui/RemovePlayers';
 
 export function DisplayLobby(): React.JSX.Element {
-  const { snapshot, send } = useGame();
+  const { snapshot, send, attachCode } = useGame();
   if (!snapshot) {
     return <GlassPanel>Connecting…</GlassPanel>;
   }
@@ -75,6 +76,7 @@ export function DisplayLobby(): React.JSX.Element {
             players={snapshot.players}
             openSeats={Math.max(0, partyMinimum - connectedPlayers.length)}
           />
+          {attachCode ? null : <RemovePlayers />}
         </GlassPanel>
       </div>
     </div>

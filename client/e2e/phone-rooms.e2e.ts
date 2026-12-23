@@ -167,3 +167,39 @@ test('a TV can attach to a phone-created room by code and shows the lobby', asyn
     await Promise.all(contexts.map((context) => context.close()));
   }
 });
+
+test('the host phone turns the TV reminder off and removes a player, who can join again', async ({ baseURL, browser }) => {
+  const contexts: BrowserContext[] = [];
+  const appUrl = makeAppUrl(baseURL);
+  try {
+    const hostContext = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    contexts.push(hostContext);
+    const host = await hostContext.newPage();
+    await host.goto(appUrl('/join'));
+    await host.getByPlaceholder('Your name').fill('Ada');
+    await host.getByLabel('I will use a shared screen (TV)').check();
+    await host.getByRole('button', { name: 'Host a new game' }).click();
+    const roomCode = (await host.locator('.mini-room-code').innerText()).trim();
+    await expect(host.getByText('On the TV, open')).toBeVisible();
+    // The box follows the room, so it only changes once the server has answered.
+    await host.getByLabel('I will use a shared screen (TV)').click();
+    await expect(host.getByLabel('I will use a shared screen (TV)')).not.toBeChecked();
+    await expect(host.getByText('On the TV, open')).toHaveCount(0);
+
+    const [bo] = await createPlayers(browser, contexts, appUrl, roomCode, ['Bo']);
+    await host.getByText('Remove a player').click();
+    await host.getByRole('button', { name: 'Remove Bo' }).click();
+    await expect(bo.getByText('The host removed you from the room. You can join again.')).toBeVisible();
+    await expect(bo.getByPlaceholder('Your name')).toBeVisible();
+    await expect(host.getByRole('button', { name: 'Remove Bo' })).toHaveCount(0);
+
+    await bo.goto(appUrl(`/join/${roomCode}`));
+    await bo.getByPlaceholder('Your name').fill('Bo');
+    await bo.getByRole('button', { name: 'Join the Party' }).click();
+    await expect(bo.locator('.app-shell.player .brand')).toHaveText('Lobby');
+    await host.getByText('Remove a player').click();
+    await expect(host.getByRole('button', { name: 'Remove Bo' })).toHaveCount(1);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});

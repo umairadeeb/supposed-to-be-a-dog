@@ -95,6 +95,8 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 | `heartbeat` | Keepalive |
 | `leaveRoom` | Leave |
 | `endGame` | `{ close }`; TV owner or host phone only. Returns everyone to the lobby, or with `close` deletes the room and sends `roomClosed` |
+| `kickPlayer` | `{ playerId }`; TV owner or host phone only, not yourself. Sends `kicked` to that phone. In the lobby before the first round the player is removed; during a game they count as disconnected and keep their points. Either way they may join again. Errors `not_authorized`, `cannot_kick_self`, `player_not_found` |
+| `setHostScreen` | `{ on }`; TV owner or host phone only. Whether the host lobby shows the TV address (`hostScreen` in the snapshot) |
 
 ## Server → client (`ServerMessage`)
 
@@ -113,6 +115,7 @@ Voting snapshots remain redacted: `isCorrect` is false for every public option, 
 | `reactionBurst` | Ephemeral reaction |
 | `soundPlayed` | `playerId`, `name`, `sound`, `atMs`; broadcast to the room |
 | `throwBurst` | `playerId`, `name`, `item`, `atMs`; broadcast to the room for the finale animation |
+| `kicked` | The TV or host removed this phone; it returns to the join screen and may join again |
 | `pong` | Heartbeat reply; the client samples `nowMs` alongside snapshot `serverNowMs` and keeps the least-delayed/max offset estimate for countdowns |
 | `error` | `code` + `message` |
 

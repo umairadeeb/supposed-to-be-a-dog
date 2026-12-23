@@ -432,3 +432,10 @@ html.has-draw-pad .end-game:not(.is-open) {
 /* Leave room so the floating sound button never sits on a phone's own buttons. */
 .app-shell.player:has(~ .soundboard) { padding-bottom: 76px; }
 .app-shell.player:has(~ .soundboard) .story-actions { padding-right: 62px; }
+
+/* Remove a player: TV lobby, host phone lobby and the host's End game menu. */
+.remove-players { margin-top: 10px; }
+.remove-players summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.remove-players ul { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.remove-players li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.remove-players li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
