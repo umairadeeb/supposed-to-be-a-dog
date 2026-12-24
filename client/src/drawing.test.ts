@@ -38,7 +38,7 @@ function createPointerPad(portrait = false) {
     stroke: vi.fn()
   };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-    context as unknown as CanvasRenderingContext2D
+    context as unknown as never
   );
   const onChange = vi.fn();
   const pad = new DrawingPad(onChange);
@@ -262,7 +262,7 @@ describe('drawing utilities', () => {
       lineCap: 'butt',
       lineJoin: 'miter'
     } as unknown as CanvasRenderingContext2D;
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
 
     const pad = new DrawingPad(vi.fn());
     const canvas = pad.root.querySelector('canvas.draw-canvas');
@@ -411,7 +411,7 @@ describe('drawing utilities', () => {
       lineCap: 'butt',
       lineJoin: 'miter'
     } as unknown as CanvasRenderingContext2D;
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
 
     const onChange = vi.fn();
     const pad = new DrawingPad(onChange);
@@ -537,7 +537,7 @@ describe('drawing utilities', () => {
       lineCap: 'butt',
       lineJoin: 'miter'
     } as unknown as CanvasRenderingContext2D;
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
 
     const slot = document.createElement('div');
     const pad = new DrawingPad(vi.fn(), undefined, slot);
