@@ -22,6 +22,9 @@ const finale3d = new URLSearchParams(window.location.search).get('finale3d');
 if (finale3d === 'faces') {
   // Pictures of the 3D heads for scripts/faces/render.mjs.
   void import('./components/finale3d/faces').then(({ showFaces }) => showFaces(root));
+} else if (finale3d === 'real') {
+  // Sample of the realistic stage, not linked from the game.
+  void import('./components/finale3d/real/Demo').then(({ Demo }) => reactRoot.render(<Demo />));
 } else if (finale3d !== null) {
   // Device speed test for the 3D finale; loaded on demand so the game does not download it.
   void import('./components/finale3d/SpeedTest').then(({ SpeedTest }) => reactRoot.render(<SpeedTest />));
